@@ -24,6 +24,7 @@ from importlib import metadata as importlib_metadata
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from lfx.extension._manifest_pick import select_winning_extension_manifest
 from lfx.extension.loader._detection import is_component_subclass
 
 if TYPE_CHECKING:
@@ -322,7 +323,10 @@ def _resolve_distribution_roots(
     resolved: dict[str, tuple[Path, list[Path]]] = {}
     for canonical, manifests in intermediate.items():
         sorted_manifests = _dedupe_aliased_manifests(sorted(manifests, key=str))
-        winner = sorted_manifests[0].parent
+        winning_manifest = select_winning_extension_manifest(sorted_manifests)
+        if winning_manifest is None:
+            continue
+        winner = winning_manifest.parent
         resolved[canonical] = (winner, sorted_manifests)
     return resolved
 

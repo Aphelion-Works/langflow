@@ -14,8 +14,13 @@ Routes live under `/api/v1/extensions/custom-providers` and delegate to the Aphe
 after add, edit, or delete so the extension build is applied into the running
 Python environment via `sys.executable` without a separate Save control. API errors
 surface `ManagerService` `error` strings. Registry wheels are built with the
-`hatchling` already installed in the Langflow server venv (not `build --no-isolation`,
-which pins an exact hatchling version).
+`hatchling` already installed in the Langflow server venv.
+
+After a successful save, Langflow calls `load_extension()` on the installed
+`lfx-custom-providers` wheel and registers its providers so `GET /api/v1/models` and
+`model-provider-policy.registered_providers` include custom providers immediately.
+Discovery prefers a wheel under `site-packages` with a generated `extension.json`
+over an editable workspace checkout that has no manifest.
 
 The `LlamaCpp` provider icon is registered in `lazyIconImports.ts` for the model
 provider picker (llama.cpp extension).

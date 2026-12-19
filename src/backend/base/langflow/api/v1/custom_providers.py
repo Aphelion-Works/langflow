@@ -11,6 +11,7 @@ from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
 
 from langflow.api.utils.core import CurrentActiveUser
+from langflow.services.custom_providers_extension import register_custom_providers_extension
 
 router = APIRouter()
 
@@ -183,6 +184,7 @@ class CustomProviderSaveResponse(BaseModel):
     wheel: str | None = None
     version: str | None = None
     installed_version: str | None = None
+    registered_providers: list[str] = Field(default_factory=list)
 
 
 @router.post("/custom-providers/save", response_model=CustomProviderSaveResponse)
@@ -208,14 +210,17 @@ async def save_custom_providers(
         installed = service.install_wheel(wheel, python=Path(sys.executable))
         if not installed.get("ok"):
             raise _http_error(installed)
+        registered = register_custom_providers_extension()
+        provider_list = ", ".join(registered)
         return CustomProviderSaveResponse(
             message=installed.get(
                 "message",
-                "Providers built and installed. Restart Langflow if models do not appear.",
+                f"Providers built, installed, and registered ({provider_list}).",
             ),
             wheel=installed.get("wheel"),
             version=built.get("version"),
             installed_version=installed.get("installed_version"),
+            registered_providers=registered,
         )
 
     return await asyncio.to_thread(_run)
