@@ -1,11 +1,9 @@
 from __future__ import annotations
 
-from pathlib import Path
-
 from lfx.extension._manifest_pick import select_winning_extension_manifest
 
 
-def test_select_winning_prefers_site_packages_extension_json(tmp_path: Path) -> None:
+def test_select_winning_prefers_site_packages_extension_json(tmp_path) -> None:
     editable = tmp_path / "workspace" / "src" / "lfx_custom_providers" / "extension.json"
     editable.parent.mkdir(parents=True)
     editable.write_text("{}", encoding="utf-8")

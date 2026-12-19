@@ -112,7 +112,9 @@ def test_register_raises_when_load_fails(tmp_path, monkeypatch):
     failed = LoadResult(slot="official", source_path=tmp_path)
     failed.errors.append(MagicMock(message="manifest-not-found"))
 
-    with patch("langflow.services.custom_providers_extension.load_extension", return_value=failed):
-        with pytest.raises(HTTPException) as exc:
-            register_custom_providers_extension()
+    with (
+        patch("langflow.services.custom_providers_extension.load_extension", return_value=failed),
+        pytest.raises(HTTPException) as exc,
+    ):
+        register_custom_providers_extension()
     assert exc.value.status_code == 400
