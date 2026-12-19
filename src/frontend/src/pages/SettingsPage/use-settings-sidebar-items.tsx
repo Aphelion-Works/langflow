@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { CustomStoreSidebar } from "@/customization/components/custom-store-sidebar";
 import { useGetExtensionSettingsScreens } from "@/controllers/API/queries/extensions/use-get-extension-settings-screens";
+import { CustomStoreSidebar } from "@/customization/components/custom-store-sidebar";
 import {
   ENABLE_DATASTAX_LANGFLOW,
   ENABLE_PROFILE_ICONS,

@@ -41,6 +41,7 @@ import SettingsPage from "./pages/SettingsPage";
 import ApiKeysPage from "./pages/SettingsPage/pages/ApiKeysPage";
 import ConnectionsPage from "./pages/SettingsPage/pages/ConnectionsPage";
 import DBProvidersPage from "./pages/SettingsPage/pages/DBProvidersPage";
+import ExtensionSettingsScreenPage from "./pages/SettingsPage/pages/ExtensionSettingsScreenPage";
 import GeneralPage from "./pages/SettingsPage/pages/GeneralPage";
 import GlobalVariablesPage from "./pages/SettingsPage/pages/GlobalVariablesPage";
 import MCPServersPage from "./pages/SettingsPage/pages/MCPServersPage";
@@ -51,7 +52,6 @@ import MessagesPage from "./pages/SettingsPage/pages/messagesPage";
 import ShortcutsPage from "./pages/SettingsPage/pages/ShortcutsPage";
 import TriggersPage from "./pages/SettingsPage/pages/TriggersPage";
 import UpgradeReportsPage from "./pages/SettingsPage/pages/UpgradeReportsPage";
-import ExtensionSettingsScreenPage from "./pages/SettingsPage/pages/ExtensionSettingsScreenPage";
 
 const LoginAdminPage = lazy(() => import("./pages/AdminPage/LoginPage"));
 
