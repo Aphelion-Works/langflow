@@ -30,7 +30,7 @@ Leave the API key empty for a server with authentication disabled. Langflow then
 
 Literal loopback (`127.0.0.1`, `localhost`, `::1`) is allowed by Langflow's connector SSRF policy. A LAN or other private host has to be listed in `LANGFLOW_SSRF_ALLOWED_HOSTS`. Do not turn SSRF protection off.
 
-Desktop's Activate button writes the first provider variable. For this package that variable is the base URL, and its initial value is `http://127.0.0.1:8080/v1`. Change it if the server is elsewhere.
+The base URL default is `http://127.0.0.1:8080/v1` via manifest `options[0]` with `combobox: true` (editable combobox, same manifest pattern as IBM WatsonX Endpoint URL). That avoids a locked single-option dropdown while still prefilling the local server URL. Activate also uses `options[0]` when it writes the first variable. Core Ollama uses empty `options` and a Desktop-only placeholder instead; see `contrib/langflow-desktop-provider-ui` if you need plain text input with only a grey placeholder.
 
 ## Build
 

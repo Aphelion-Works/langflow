@@ -6,7 +6,7 @@ Packages under this directory are copied from
 
 | Package | Upstream git `rev` | PR |
 | --- | --- | --- |
-| `lfx-llamacpp` | `e8c980ee` | #5 |
+| `lfx-llamacpp` | `4ee55ede8fb1d2fd25447d52dd2d0d6352ddca88` | #5 |
 | `lfx-custom-providers` | `cd6850492f8f20356cd3797188e887e538805247` | #7 |
 | `lfx-agent-skills` | `adf015f6de26701bb27e101f14c9d17d874e5aae` | #2 |
 
