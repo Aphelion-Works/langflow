@@ -16,6 +16,8 @@ env:
 
 jobs:
   mend-scan:
+    # Aphelion fork: upstream Mend credentials are optional until WS_* secrets are configured.
+    if: ${{ secrets.WS_APIKEY != '' && secrets.WS_PROJECTNAME != '' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
