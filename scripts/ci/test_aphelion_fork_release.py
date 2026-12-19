@@ -8,7 +8,7 @@ def _pyproject_with_addons(version: str) -> str:
 name = "langflow"
 version = "{version}"
 dependencies = [
-    "{release._BRIDGE_PACKAGE}==0.1.0",
+    "langflow-aphelion-extension-bridge==0.1.0",
     # aphelion-extensions:deps-start
     "lfx-llamacpp>=0.1.0,<1.0.0",
     # aphelion-extensions:deps-end

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import pytest
-
 from langflow.services import extension_settings_screens as module
 
 
@@ -19,7 +18,7 @@ def test_list_includes_aphelion_bridge_screen():
 
 
 def test_rejects_non_loopback_iframe_src():
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="loopback"):
         module.ExtensionSettingsScreen(
             id="bad",
             title="Bad",

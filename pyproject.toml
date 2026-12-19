@@ -485,6 +485,7 @@ exclude = [
     "src/backend/base/langflow/alembic/*",
     "src/frontend/tests/assets/*",
     "src/lfx/src/lfx/_assets/component_index.json",
+    "src/aphelion/extensions/*",
     "docs/**/API-Reference/python-examples/**",
 ]
 line-length = 120
@@ -715,6 +716,17 @@ external = ["RUF027"]
     "S104",    # Binding to all interfaces (test servers)
     "S108",    # Insecure temp file usage (safe in tests)
     "INP001",  # Bundle test dirs are not import packages
+]
+"src/aphelion/extensions/*/tests/*" = [
+    "D1",
+    "PLR2004",
+    "S101",
+    "SLF001",
+    "BLE001",  # Vendored extension tests (upstream layout)
+    "S104",
+    "S108",
+    "INP001",
+    "S603",    # subprocess in extension packaging tests
 ]
 "src/backend/tests/locust/*" = [
     "D1",      # Missing docstrings (CLI tools don't need full docstrings)
