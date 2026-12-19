@@ -13,9 +13,9 @@ Routes live under `/api/v1/extensions/custom-providers` and delegate to the Aphe
 `lfx-custom-providers` `ManagerService`. The UI calls `POST .../save` automatically
 after add, edit, or delete so the extension build is applied into the running
 Python environment via `sys.executable` without a separate Save control. API errors
-surface `ManagerService` `error` strings. `lfx-custom-providers` declares `build` and
-`hatchling` so wheel builds work in the Langflow server venv, with a hatchling CLI
-fallback when `python -m build` is unavailable.
+surface `ManagerService` `error` strings. Registry wheels are built with the
+`hatchling` already installed in the Langflow server venv (not `build --no-isolation`,
+which pins an exact hatchling version).
 
 The `LlamaCpp` provider icon is registered in `lazyIconImports.ts` for the model
 provider picker (llama.cpp extension).

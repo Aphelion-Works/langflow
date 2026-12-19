@@ -74,31 +74,7 @@ def build_wheel(
 
 
 def _run_wheel_build(stage: Path, outdir: Path) -> None:
-    """Build a wheel in ``stage`` and place it in ``outdir``."""
-    build_cmd = [
-        sys.executable,
-        "-m",
-        "build",
-        "--wheel",
-        "--no-isolation",
-        "--outdir",
-        str(outdir),
-    ]
-    completed = subprocess.run(  # nosec B603
-        build_cmd,
-        cwd=stage,
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    if completed.returncode == 0:
-        return
-    combined = f"{completed.stderr or ''}{completed.stdout or ''}"
-    missing_build = "No module named 'build" in combined or "No module named build" in combined
-    if not missing_build:
-        detail = combined.strip()
-        raise RegistryError(f"Wheel build failed. {detail}")
-
+    """Build a wheel with the hatchling installed in the current interpreter."""
     hatch = subprocess.run(  # nosec B603
         [sys.executable, "-m", "hatchling", "build", "-t", "wheel"],
         cwd=stage,
@@ -106,14 +82,47 @@ def _run_wheel_build(stage: Path, outdir: Path) -> None:
         capture_output=True,
         text=True,
     )
-    if hatch.returncode != 0:
-        detail = f"{hatch.stderr or ''}{hatch.stdout or ''}".strip() or combined.strip()
-        raise RegistryError(f"Wheel build failed. {detail}")
+    if hatch.returncode == 0:
+        _collect_built_wheel(stage, outdir)
+        return
+
+    combined = f"{hatch.stderr or ''}{hatch.stdout or ''}"
+    missing_hatchling = (
+        "No module named 'hatchling" in combined or "No module named hatchling" in combined
+    )
+    if missing_hatchling:
+        build_cmd = [
+            sys.executable,
+            "-m",
+            "build",
+            "--wheel",
+            "--outdir",
+            str(outdir),
+        ]
+        completed = subprocess.run(  # nosec B603
+            build_cmd,
+            cwd=stage,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        if completed.returncode == 0:
+            return
+        combined = f"{completed.stderr or ''}{completed.stdout or ''}"
+
+    detail = combined.strip()
+    raise RegistryError(f"Wheel build failed. {detail}")
+
+
+def _collect_built_wheel(stage: Path, outdir: Path) -> None:
     stage_dist = stage / "dist"
     wheels = sorted(stage_dist.glob("lfx_custom_providers-*.whl"))
     if not wheels:
         raise RegistryError("Wheel build finished without a wheel.")
+    outdir.mkdir(parents=True, exist_ok=True)
     target = outdir / wheels[-1].name
+    if target.exists():
+        target.unlink()
     shutil.move(str(wheels[-1]), target)
 
 
