@@ -140,9 +140,7 @@ async def update_custom_provider(
             if not result.get("ok"):
                 raise _http_error(result)
         if "auth_header_name" in updates:
-            result = service.update_auth_header(
-                provider_id, updates.get("auth_header_name")
-            )
+            result = service.update_auth_header(provider_id, updates.get("auth_header_name"))
             if not result.get("ok"):
                 raise _http_error(result)
         listing = service.list_providers(include_endpoints=True)
