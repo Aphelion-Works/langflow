@@ -65,29 +65,56 @@ def build_wheel(
     write_generated(package_dir, registry.providers, version=version)
     _rewrite_version(stage / "pyproject.toml", version)
     _preserve_previous_wheel(outdir)
+    _run_wheel_build(stage, outdir)
+    shutil.rmtree(stage, ignore_errors=True)
+    wheels = sorted(outdir.glob("lfx_custom_providers-*.whl"))
+    if not wheels:
+        raise RegistryError("Wheel build finished without a wheel.")
+    return wheels[-1]
+
+
+def _run_wheel_build(stage: Path, outdir: Path) -> None:
+    """Build a wheel in ``stage`` and place it in ``outdir``."""
+    build_cmd = [
+        sys.executable,
+        "-m",
+        "build",
+        "--wheel",
+        "--no-isolation",
+        "--outdir",
+        str(outdir),
+    ]
     completed = subprocess.run(  # nosec B603
-        [
-            sys.executable,
-            "-m",
-            "build",
-            "--wheel",
-            "--no-isolation",
-            "--outdir",
-            str(outdir),
-        ],
+        build_cmd,
         cwd=stage,
         check=False,
         capture_output=True,
         text=True,
     )
-    shutil.rmtree(stage, ignore_errors=True)
-    if completed.returncode != 0:
-        detail = (completed.stderr or completed.stdout).strip()
+    if completed.returncode == 0:
+        return
+    combined = f"{completed.stderr or ''}{completed.stdout or ''}"
+    missing_build = "No module named 'build" in combined or "No module named build" in combined
+    if not missing_build:
+        detail = combined.strip()
         raise RegistryError(f"Wheel build failed. {detail}")
-    wheels = sorted(outdir.glob("lfx_custom_providers-*.whl"))
+
+    hatch = subprocess.run(  # nosec B603
+        [sys.executable, "-m", "hatchling", "build", "-t", "wheel"],
+        cwd=stage,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if hatch.returncode != 0:
+        detail = f"{hatch.stderr or ''}{hatch.stdout or ''}".strip() or combined.strip()
+        raise RegistryError(f"Wheel build failed. {detail}")
+    stage_dist = stage / "dist"
+    wheels = sorted(stage_dist.glob("lfx_custom_providers-*.whl"))
     if not wheels:
         raise RegistryError("Wheel build finished without a wheel.")
-    return wheels[-1]
+    target = outdir / wheels[-1].name
+    shutil.move(str(wheels[-1]), target)
 
 
 def install_command(python: Path, wheel: Path) -> list[str]:

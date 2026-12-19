@@ -7,8 +7,8 @@ def collect_screens() -> list[dict]:
     return [
         {
             "id": "custom-providers",
-            "title": "Custom providers",
-            "icon": "Plug",
+            "title": "Custom model providers",
+            "icon": "BrainCircuit",
             "kind": "native",
             "order": 45,
         },

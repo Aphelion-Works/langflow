@@ -4222,7 +4222,7 @@
   "settings.customProviders.metaLine": "{{id}} · {{canonical}}",
   "settings.customProviders.noBaseUrl": "No base URL configured",
   "settings.customProviders.pageDescription": "Register OpenAI-compatible providers. Changes apply automatically to this Langflow install.",
-  "settings.customProviders.pageTitle": "Custom providers",
+  "settings.customProviders.pageTitle": "Custom model providers",
   "settings.customProviders.pendingRestart": "Restart Langflow if new providers do not appear in the model list.",
   "settings.customProviders.saved": "Custom providers saved",
   "settings.customProviders.updated": "Custom provider updated",

@@ -57,10 +57,18 @@ def _manager_service():
     return ManagerService()
 
 
+def _error_detail(result: dict[str, Any]) -> str:
+    for key in ("error", "message", "detail"):
+        value = result.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return "Custom provider operation failed."
+
+
 def _http_error(result: dict[str, Any]) -> HTTPException:
     return HTTPException(
         status_code=status.HTTP_400_BAD_REQUEST,
-        detail=result.get("message", "Custom provider operation failed."),
+        detail=_error_detail(result),
     )
 
 
