@@ -93,6 +93,14 @@
           ]
         },
         {
+          "distribution": "lfx-agent-skills",
+          "extras": [],
+          "version": ">=0.1.0,<1.0.0",
+          "providers": [
+            "lfx-agent-skills"
+          ]
+        },
+        {
           "distribution": "lfx-amazon",
           "extras": [],
           "version": ">=0.3.1,<1.0.0",
@@ -106,6 +114,14 @@
           "version": ">=0.2.1,<1.0.0",
           "providers": [
             "lfx-cohere"
+          ]
+        },
+        {
+          "distribution": "lfx-custom-providers",
+          "extras": [],
+          "version": ">=0.1.0,<1.0.0",
+          "providers": [
+            "lfx-custom-providers"
           ]
         },
         {
@@ -186,6 +202,14 @@
           "version": ">=0.1.1,<1.0.0",
           "providers": [
             "lfx-jira"
+          ]
+        },
+        {
+          "distribution": "lfx-llamacpp",
+          "extras": [],
+          "version": ">=0.1.0,<1.0.0",
+          "providers": [
+            "lfx-llamacpp"
           ]
         },
         {

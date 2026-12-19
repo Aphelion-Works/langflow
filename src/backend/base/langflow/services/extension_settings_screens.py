@@ -17,9 +17,11 @@ from __future__ import annotations
 
 import importlib.metadata
 import re
-from collections.abc import Callable, Iterable
 from functools import cache
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable
 from urllib.parse import urlparse
 
 from pydantic import BaseModel, Field, field_validator
@@ -106,7 +108,7 @@ def list_extension_settings_screens() -> tuple[ExtensionSettingsScreen, ...]:
     for ep in _iter_screen_entry_points():
         try:
             factory = ep.load()
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001, S112 — skip broken entry points
             continue
         if not callable(factory):
             continue

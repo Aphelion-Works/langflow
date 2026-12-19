@@ -2,16 +2,17 @@
 
 ## Extension packages in the fork install
 
-Aphelion extension wheels are default dependencies of this fork, pinned by git
-revision in the root `pyproject.toml`:
+Aphelion extension wheels are default dependencies of this fork. Sources are
+vendored under `src/aphelion/extensions/` so they resolve against workspace
+`lfx` like other bundles.
 
 - **`aphelion-extensions:deps-start` … `aphelion-extensions:deps-end`** — version
   ranges on the `langflow` package.
-- **`aphelion-extensions:sources-start` … `aphelion-extensions:sources-end`** —
-  git `rev` pins for each package under `Aphelion-Works/langflow-extensions`.
+- **`src/aphelion/extensions/VENDOR_REVISIONS.md`** — upstream git `rev` per package.
 
-**To bump an extension update**, change only the matching `rev` (and range if the
-package version changed) inside the `aphelion-extensions:sources` block.
+**To bump an extension update**, refresh the package directory from
+`Aphelion-Works/langflow-extensions`, update `VENDOR_REVISIONS.md`, and run
+`uv lock`.
 
 ## Client settings screen slot
 

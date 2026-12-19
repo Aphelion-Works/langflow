@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Compute the next Aphelion fork derivative release tag.
 
 Tag pattern: ``<upstream-semver>-rev.<n>`` (example: ``1.13.5-rev.2``).
@@ -61,20 +60,17 @@ def max_rev_for_version(tags: list[str], upstream_version: str) -> int:
 
 
 def fork_addons_present(pyproject_text: str) -> bool:
+    """True when fork extension packaging markers and the bridge package are declared."""
     if _APHELION_DEPS_START not in pyproject_text or _APHELION_DEPS_END not in pyproject_text:
         return False
-    block_start = pyproject_text.index(_APHELION_DEPS_START)
-    block_end = pyproject_text.index(_APHELION_DEPS_END)
-    block = pyproject_text[block_start:block_end]
-    return _BRIDGE_PACKAGE in block
+    return _BRIDGE_PACKAGE in pyproject_text
 
 
 def parse_pyproject_version(pyproject_text: str) -> str | None:
     for line in pyproject_text.splitlines():
         stripped = line.strip()
         if stripped.startswith("version = "):
-            value = stripped.split("=", 1)[1].strip().strip('"').strip("'")
-            return value
+            return stripped.split("=", 1)[1].strip().strip('"').strip("'")
     return None
 
 
@@ -95,7 +91,7 @@ def decide_release(
     pyproject_text: str,
     fork_tags: list[str],
     main_head: str,
-    latest_tag_name: str | None,
+    latest_tag_name: str | None,  # noqa: ARG001 — kept for CLI/workflow symmetry
     latest_tag_sha: str | None,
 ) -> ReleaseDecision:
     """Return whether to create a new ``<version>-rev.n`` tag on ``main_head``."""
@@ -162,10 +158,7 @@ def main(argv: list[str] | None = None) -> int:
         print("Could not parse version from pyproject.toml", file=sys.stderr)
         return 1
 
-    if args.fork_tags_json:
-        fork_tags = json.loads(args.fork_tags_json.read_text(encoding="utf-8"))
-    else:
-        fork_tags = []
+    fork_tags = json.loads(args.fork_tags_json.read_text(encoding="utf-8")) if args.fork_tags_json else []
 
     latest_name = args.latest_tag_name or None
     latest_sha = args.latest_tag_sha or None

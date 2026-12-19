@@ -61,7 +61,6 @@ dependencies = [
     "lfx-llamacpp>=0.1.0,<1.0.0",
     "lfx-custom-providers>=0.1.0,<1.0.0",
     "lfx-agent-skills>=0.1.0,<1.0.0",
-    "lfx-agent-backups>=0.1.0,<1.0.0",
     # aphelion-extensions:deps-end
 ]
 
@@ -162,10 +161,9 @@ lfx-whatsapp = { workspace = true }
 # langflow-extensions:bundle-sources-end
 # aphelion-extensions:sources-start
 langflow-aphelion-extension-bridge = { workspace = true }
-lfx-llamacpp = { git = "https://github.com/Aphelion-Works/langflow-extensions.git", subdirectory = "packages/lfx-llamacpp", rev = "2fda1881e3b0e2e6db93e93b61f97cbf4363ea67" }
-lfx-custom-providers = { git = "https://github.com/Aphelion-Works/langflow-extensions.git", subdirectory = "packages/lfx-custom-providers", rev = "cd6850492f8f20356cd3797188e887e538805247" }
-lfx-agent-skills = { git = "https://github.com/Aphelion-Works/langflow-extensions.git", subdirectory = "packages/lfx-agent-skills", rev = "adf015f6de26701bb27e101f14c9d17d874e5aae" }
-lfx-agent-backups = { git = "https://github.com/Aphelion-Works/langflow-extensions.git", subdirectory = "packages/lfx-agent-backups", rev = "9366196bbad452b5904465807df9d5dc291cb1da" }
+lfx-llamacpp = { workspace = true }
+lfx-custom-providers = { workspace = true }
+lfx-agent-skills = { workspace = true }
 # aphelion-extensions:sources-end
 torch = { index = "pytorch-cpu" }
 torchvision = { index = "pytorch-cpu" }
@@ -217,6 +215,9 @@ members = [
     "src/bundles/whatsapp",
     # langflow-extensions:bundle-members-end
     "src/aphelion/extension-bridge",
+    "src/aphelion/extensions/lfx-llamacpp",
+    "src/aphelion/extensions/lfx-custom-providers",
+    "src/aphelion/extensions/lfx-agent-skills",
 ]
 
 [tool.hatch.build.targets.wheel]

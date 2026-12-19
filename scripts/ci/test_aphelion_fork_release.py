@@ -9,9 +9,9 @@ name = "langflow"
 version = "{version}"
 dependencies = [
     "{release._BRIDGE_PACKAGE}==0.1.0",
-    {release._APHELION_DEPS_START}
+    # aphelion-extensions:deps-start
     "lfx-llamacpp>=0.1.0,<1.0.0",
-    {release._APHELION_DEPS_END}
+    # aphelion-extensions:deps-end
 ]
 """
 

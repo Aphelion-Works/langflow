@@ -224,6 +224,12 @@ the deserialize half is covered by
 
 ## Changelog
 
+- **Extension settings screens API (2026-12-19).**
+  `GET /api/v1/extensions/settings-screens` lists client settings UIs registered
+  via the `langflow.extension_settings_screens` entry-point group. The route is
+  additive and does not change extension manifest loading. `BUNDLE_API_VERSION`
+  remains `1`.
+
 - **Rejected token on a credential lease (2026-12-07).**
   `CredentialLease.get_token_after_auth_error()` now reports the token named in
   `rejected_token` to the resolver. It reported the lease's cached token before,
