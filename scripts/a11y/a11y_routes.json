@@ -138,6 +138,11 @@
   ],
   "dynamic": [
     {
+      "template": "/settings/ext/:screenId",
+      "surface": "Extension settings screen (iframe or external)",
+      "requiredData": "Extension settings screen id from GET /api/v1/extensions/settings-screens"
+    },
+    {
       "template": "/flow/:id/",
       "surface": "Flow editor",
       "requiredData": "Flow ID"

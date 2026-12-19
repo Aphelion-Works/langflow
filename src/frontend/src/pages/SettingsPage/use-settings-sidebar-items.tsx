@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { CustomStoreSidebar } from "@/customization/components/custom-store-sidebar";
+import { useGetExtensionSettingsScreens } from "@/controllers/API/queries/extensions/use-get-extension-settings-screens";
 import {
   ENABLE_DATASTAX_LANGFLOW,
   ENABLE_PROFILE_ICONS,
@@ -26,6 +27,7 @@ export function useSettingsSidebarItems(): SettingsSidebarItem[] {
   const migrationEnabled = useUtilityStore(
     (state) => state.featureFlags.instance_migration === true,
   );
+  const { data: extensionScreens = [] } = useGetExtensionSettingsScreens();
   const items: SettingsSidebarItem[] = [];
 
   if (ENABLE_PROFILE_ICONS || hasStore || !autoLogin) {
@@ -166,6 +168,19 @@ export function useSettingsSidebarItems(): SettingsSidebarItem[] {
 
   if (!ENABLE_DATASTAX_LANGFLOW) {
     items.splice(2, 0, ...CustomStoreSidebar(true));
+  }
+
+  for (const screen of extensionScreens) {
+    items.push({
+      title: screen.title,
+      href: `/settings/ext/${screen.id}`,
+      icon: (
+        <ForwardedIconComponent
+          name={screen.icon}
+          className="w-4 flex-shrink-0 justify-start stroke-[1.5]"
+        />
+      ),
+    });
   }
 
   return items;

@@ -4204,5 +4204,6 @@
   "settings.upgrade.applyNeedsPreview": "Wählen Sie Flows aus und zeigen Sie zuerst eine Vorschau an.",
   "settings.upgrade.applyNothingReady": "Keiner der geprüften Flows kann automatisch aktualisiert werden.",
   "settings.upgrade.applyNeedsConfirmation": "Bestätigen Sie, dass Sie die Aktualisierungen geprüft haben und eine aktuelle Sicherung besitzen.",
-  "settings.upgrade.check.release": "Langflow {{version}}"
+  "settings.upgrade.check.release": "Langflow {{version}}",
+  "settings.extensionScreen.missing": "Erweiterungsbildschirm ist nicht verfügbar."
 }

@@ -4203,5 +4203,6 @@
   "settings.upgrade.applyNeedsPreview": "먼저 Flow를 선택하고 미리 보세요.",
   "settings.upgrade.applyNothingReady": "미리 본 Flow 중 자동으로 업데이트할 수 있는 항목이 없습니다.",
   "settings.upgrade.applyNeedsConfirmation": "업데이트를 검토했고 최신 백업이 있음을 확인하세요.",
-  "settings.upgrade.check.release": "Langflow {{version}}"
+  "settings.upgrade.check.release": "Langflow {{version}}",
+  "settings.extensionScreen.missing": "확장 화면을 사용할 수 없습니다."
 }

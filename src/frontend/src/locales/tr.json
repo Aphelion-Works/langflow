@@ -4203,5 +4203,6 @@
   "settings.upgrade.applyNeedsPreview": "Önce Flow'ları seçip önizleyin.",
   "settings.upgrade.applyNothingReady": "Önizlenen Flow'ların hiçbiri otomatik olarak güncellenemiyor.",
   "settings.upgrade.applyNeedsConfirmation": "Güncellemeleri gözden geçirdiğinizi ve güncel bir yedeğiniz olduğunu onaylayın.",
-  "settings.upgrade.check.release": "Langflow {{version}}"
+  "settings.upgrade.check.release": "Langflow {{version}}",
+  "settings.extensionScreen.missing": "Uzantı ekranı kullanılamıyor."
 }

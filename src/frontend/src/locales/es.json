@@ -4204,5 +4204,6 @@
   "settings.upgrade.applyNeedsPreview": "Primero seleccione flujos y previsualícelos.",
   "settings.upgrade.applyNothingReady": "Ninguno de los flujos previsualizados se puede actualizar automáticamente.",
   "settings.upgrade.applyNeedsConfirmation": "Confirme que revisó las actualizaciones y que tiene una copia de seguridad reciente.",
-  "settings.upgrade.check.release": "Langflow {{version}}"
+  "settings.upgrade.check.release": "Langflow {{version}}",
+  "settings.extensionScreen.missing": "La pantalla de la extensión no está disponible."
 }

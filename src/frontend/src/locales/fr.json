@@ -4204,5 +4204,6 @@
   "settings.upgrade.applyNeedsPreview": "Sélectionnez des flux et prévisualisez-les d’abord.",
   "settings.upgrade.applyNothingReady": "Aucun des flux prévisualisés ne peut être mis à jour automatiquement.",
   "settings.upgrade.applyNeedsConfirmation": "Confirmez que vous avez examiné les mises à jour et disposez d’une sauvegarde récente.",
-  "settings.upgrade.check.release": "Langflow {{version}}"
+  "settings.upgrade.check.release": "Langflow {{version}}",
+  "settings.extensionScreen.missing": "L'écran d'extension n'est pas disponible."
 }

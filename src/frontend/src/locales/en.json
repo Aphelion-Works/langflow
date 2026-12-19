@@ -4203,5 +4203,6 @@
   "settings.upgrade.applyNeedsPreview": "Select flows and preview them first.",
   "settings.upgrade.applyNothingReady": "None of the previewed flows can be updated automatically.",
   "settings.upgrade.applyNeedsConfirmation": "Confirm that you reviewed the updates and have a current backup.",
-  "settings.upgrade.check.release": "Langflow {{version}}"
+  "settings.upgrade.check.release": "Langflow {{version}}",
+  "settings.extensionScreen.missing": "Extension screen is not available."
 }

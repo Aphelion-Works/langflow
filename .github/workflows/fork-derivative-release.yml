@@ -1,0 +1,84 @@
+name: Fork derivative release
+
+# Publishes tags ``<upstream-version>-rev.<n>`` when langflow-ai/langflow ships a
+# release. Rules (see scripts/ci/aphelion_fork_release.py):
+# - New upstream version V → first fork tag is always ``V-rev.1`` (x does not carry forward).
+# - Fork-only commits on main for the same V → ``V-rev.(n+1)``.
+# - pyproject version must match the upstream release version before tagging.
+
+on:
+  schedule:
+    # Every 6 hours at :30 UTC
+    - cron: "30 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Resolve latest upstream release
+        id: upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=$(gh api repos/langflow-ai/langflow/releases/latest --jq '.tag_name')
+          VERSION="${TAG#v}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "upstream_tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Collect fork tags for upstream version
+        id: tags
+        env:
+          VERSION: ${{ steps.upstream.outputs.version }}
+        run: |
+          MAIN_HEAD=$(git rev-parse HEAD)
+          echo "main_head=$MAIN_HEAD" >> "$GITHUB_OUTPUT"
+          git tag -l "${VERSION}-rev.*" | jq -R -s -c 'split("\n") | map(select(length > 0))' > fork-tags.json
+          LATEST_TAG=$(git tag -l "${VERSION}-rev.*" | sort -V | tail -n 1)
+          echo "latest_tag=$LATEST_TAG" >> "$GITHUB_OUTPUT"
+          if [ -n "$LATEST_TAG" ]; then
+            echo "latest_tag_sha=$(git rev-list -n 1 "$LATEST_TAG")" >> "$GITHUB_OUTPUT"
+          else
+            echo "latest_tag_sha=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Decide next derivative tag
+        id: decide
+        run: |
+          python3 scripts/ci/aphelion_fork_release.py \
+            --upstream-version "${{ steps.upstream.outputs.version }}" \
+            --main-head "${{ steps.tags.outputs.main_head }}" \
+            --latest-tag-name "${{ steps.tags.outputs.latest_tag }}" \
+            --latest-tag-sha "${{ steps.tags.outputs.latest_tag_sha }}" \
+            --fork-tags-json fork-tags.json \
+            --output release-decision.json
+          cat release-decision.json
+          ACTION=$(jq -r .action release-decision.json)
+          TAG=$(jq -r .tag release-decision.json)
+          echo "action=$ACTION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub release
+        if: steps.decide.outputs.action == 'create' && steps.decide.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.decide.outputs.tag }}"
+          REASON=$(jq -r .reason release-decision.json)
+          git tag "$TAG"
+          git push origin "$TAG"
+          gh release create "$TAG" \
+            --repo "${{ github.repository }}" \
+            --title "$TAG" \
+            --notes "$REASON
+
+          Derivative of upstream release \`${{ steps.upstream.outputs.upstream_tag }}\` with Aphelion extension addons baked into this fork install."
