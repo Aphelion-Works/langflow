@@ -10,6 +10,7 @@ from fastapi import HTTPException, status
 from lfx.extension._manifest_pick import resolved_extension_json, select_winning_extension_manifest
 from lfx.extension.loader import load_extension
 from lfx.extension.loader._plugins import (
+    _distribution_canonical_name,
     _distribution_manifest_path,
     canonicalize_distribution,
 )
@@ -25,8 +26,8 @@ def resolve_custom_providers_extension_root() -> Path:
     target = canonicalize_distribution(CUSTOM_PROVIDERS_DISTRIBUTION)
     manifests: list[Path] = []
     for dist in importlib_metadata.distributions():
-        canonical = dist.metadata.get("Name")
-        if not isinstance(canonical, str) or canonicalize_distribution(canonical) != target:
+        canonical = _distribution_canonical_name(dist)
+        if canonical != target:
             continue
         manifest_path = _distribution_manifest_path(dist)
         if manifest_path is not None:
