@@ -7,6 +7,7 @@ import {
   useGetExtensionSettingsScreens,
 } from "@/controllers/API/queries/extensions/use-get-extension-settings-screens";
 import SettingsPageHeader from "@/pages/SettingsPage/components/SettingsPageHeader";
+import CustomProvidersSettingsPage from "@/pages/SettingsPage/pages/CustomProvidersSettingsPage";
 
 function ExtensionSettingsPanel({
   screen,
@@ -78,6 +79,10 @@ export default function ExtensionSettingsScreenPage(): JSX.Element {
   const { data: screens = [], isLoading } = useGetExtensionSettingsScreens();
 
   const screen = screens.find((item) => item.id === screenId);
+
+  if (screenId === "custom-providers" && !isLoading && screen) {
+    return <CustomProvidersSettingsPage />;
+  }
 
   if (isLoading) {
     return (

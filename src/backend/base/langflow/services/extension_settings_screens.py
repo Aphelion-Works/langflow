@@ -34,7 +34,7 @@ class ExtensionSettingsScreen(BaseModel):
     id: str = Field(description="URL segment under /settings/ext/")
     title: str
     icon: str = "Puzzle"
-    kind: Literal["iframe", "external"] = "iframe"
+    kind: Literal["iframe", "external", "native"] = "iframe"
     iframe_src: str | None = None
     external_href: str | None = None
     order: int = 100

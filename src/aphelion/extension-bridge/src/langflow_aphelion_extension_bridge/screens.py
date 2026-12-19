@@ -9,8 +9,7 @@ def collect_screens() -> list[dict]:
             "id": "custom-providers",
             "title": "Custom providers",
             "icon": "Plug",
-            "kind": "iframe",
-            "iframe_src": "http://127.0.0.1:8765/",
+            "kind": "native",
             "order": 45,
         },
     ]

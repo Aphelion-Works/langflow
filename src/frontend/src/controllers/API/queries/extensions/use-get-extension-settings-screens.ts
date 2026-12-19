@@ -7,7 +7,7 @@ export interface ExtensionSettingsScreen {
   id: string;
   title: string;
   icon: string;
-  kind: "iframe" | "external";
+  kind: "iframe" | "external" | "native";
   iframe_src?: string | null;
   external_href?: string | null;
   order: number;

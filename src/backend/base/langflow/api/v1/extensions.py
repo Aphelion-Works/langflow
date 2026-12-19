@@ -24,12 +24,14 @@ from lfx.services.deps import get_extension_events_service, get_settings_service
 from pydantic import BaseModel
 
 from langflow.api.utils.core import CurrentActiveUser
+from langflow.api.v1.custom_providers import router as custom_providers_router
 from langflow.services.extension_settings_screens import (
     ExtensionSettingsScreen,
     list_extension_settings_screens,
 )
 
 router = APIRouter(prefix="/extensions", tags=["Extensions"])
+router.include_router(custom_providers_router)
 
 
 class ExtensionEventResponse(BaseModel):
