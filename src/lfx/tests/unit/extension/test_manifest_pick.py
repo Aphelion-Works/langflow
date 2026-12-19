@@ -16,7 +16,7 @@ def test_select_winning_prefers_site_packages_extension_json(tmp_path) -> None:
     assert winner == site
 
 
-def test_select_winning_skips_pyproject_without_extension_json(tmp_path: Path) -> None:
+def test_select_winning_skips_pyproject_without_extension_json(tmp_path) -> None:
     pyproject_only = tmp_path / "checkout" / "pyproject.toml"
     pyproject_only.parent.mkdir(parents=True)
     pyproject_only.write_text("[project]\nname='x'\n", encoding="utf-8")
