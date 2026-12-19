@@ -28,7 +28,8 @@ export default function CustomProvidersSettingsPage(): JSX.Element {
     useCreateCustomProvider();
   const { mutate: updateProvider, isPending: isUpdating } =
     useUpdateCustomProvider();
-  const { mutate: deleteProvider } = useDeleteCustomProvider();
+  const { mutate: deleteProvider, isPending: isDeleting } =
+    useDeleteCustomProvider();
   const { mutate: saveProviders, isPending: isSaving } =
     useSaveCustomProviders();
 
@@ -37,6 +38,28 @@ export default function CustomProvidersSettingsPage(): JSX.Element {
   const [deleteTarget, setDeleteTarget] = useState<CustomProvider | null>(null);
 
   const providers = data?.providers ?? [];
+  const isApplying = isCreating || isUpdating || isDeleting || isSaving;
+
+  const applyRegistry = (
+    successTitle: string,
+    onApplied?: () => void,
+  ): void => {
+    saveProviders(undefined, {
+      onSuccess: (result) => {
+        onApplied?.();
+        setSuccessData({
+          title: successTitle,
+          list: result.message ? [result.message] : undefined,
+        });
+      },
+      onError: (error) => {
+        setErrorData({
+          title: t("settings.customProviders.errorTitle"),
+          list: [getAxiosErrorDetail(error)],
+        });
+      },
+    });
+  };
 
   const handleFormSubmit = (values: CustomProviderFormValues) => {
     const payload = {
@@ -56,9 +79,10 @@ export default function CustomProvidersSettingsPage(): JSX.Element {
         { providerId: editing.id, ...payload },
         {
           onSuccess: () => {
-            setFormOpen(false);
-            setEditing(null);
-            setSuccessData({ title: t("settings.customProviders.updated") });
+            applyRegistry(t("settings.customProviders.updated"), () => {
+              setFormOpen(false);
+              setEditing(null);
+            });
           },
           onError,
         },
@@ -68,8 +92,9 @@ export default function CustomProvidersSettingsPage(): JSX.Element {
 
     createProvider(payload, {
       onSuccess: () => {
-        setFormOpen(false);
-        setSuccessData({ title: t("settings.customProviders.created") });
+        applyRegistry(t("settings.customProviders.created"), () => {
+          setFormOpen(false);
+        });
       },
       onError,
     });
@@ -83,23 +108,6 @@ export default function CustomProvidersSettingsPage(): JSX.Element {
   const openEdit = (provider: CustomProvider) => {
     setEditing(provider);
     setFormOpen(true);
-  };
-
-  const handleSave = () => {
-    saveProviders(undefined, {
-      onSuccess: (result) => {
-        setSuccessData({
-          title: t("settings.customProviders.saved"),
-          list: [result.message],
-        });
-      },
-      onError: (error) => {
-        setErrorData({
-          title: t("settings.customProviders.errorTitle"),
-          list: [getAxiosErrorDetail(error)],
-        });
-      },
-    });
   };
 
   if (isLoading) {
@@ -122,25 +130,15 @@ export default function CustomProvidersSettingsPage(): JSX.Element {
         description={t("settings.customProviders.pageDescription")}
         title={t("settings.customProviders.pageTitle")}
       >
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            data-testid="custom-providers-add"
-            onClick={openCreate}
-            type="button"
-          >
-            <ForwardedIconComponent className="mr-2 h-4 w-4" name="Plus" />
-            {t("settings.customProviders.addButton")}
-          </Button>
-          <Button
-            data-testid="custom-providers-save"
-            disabled={providers.length === 0 || isSaving}
-            onClick={handleSave}
-            type="button"
-            variant="secondary"
-          >
-            {t("settings.customProviders.saveButton")}
-          </Button>
-        </div>
+        <Button
+          data-testid="custom-providers-add"
+          disabled={isApplying}
+          onClick={openCreate}
+          type="button"
+        >
+          <ForwardedIconComponent className="mr-2 h-4 w-4" name="Plus" />
+          {t("settings.customProviders.addButton")}
+        </Button>
       </SettingsPageHeader>
 
       {data?.pending_restart ? (
@@ -165,7 +163,12 @@ export default function CustomProvidersSettingsPage(): JSX.Element {
             <p className="max-w-md text-sm text-muted-foreground">
               {t("settings.customProviders.emptyDescription")}
             </p>
-            <Button className="mt-2" onClick={openCreate} type="button">
+            <Button
+              className="mt-2"
+              disabled={isApplying}
+              onClick={openCreate}
+              type="button"
+            >
               {t("settings.customProviders.addButton")}
             </Button>
           </div>
@@ -205,6 +208,7 @@ export default function CustomProvidersSettingsPage(): JSX.Element {
                 <div className="flex shrink-0 items-center gap-2">
                   <Button
                     data-testid={`custom-provider-edit-${provider.id}`}
+                    disabled={isApplying}
                     onClick={() => openEdit(provider)}
                     size="sm"
                     type="button"
@@ -219,6 +223,7 @@ export default function CustomProvidersSettingsPage(): JSX.Element {
                   <Button
                     className="text-destructive hover:text-destructive"
                     data-testid={`custom-provider-delete-${provider.id}`}
+                    disabled={isApplying}
                     onClick={() => setDeleteTarget(provider)}
                     size="sm"
                     type="button"
@@ -239,7 +244,7 @@ export default function CustomProvidersSettingsPage(): JSX.Element {
 
       <CustomProviderFormDialog
         initial={editing}
-        isSubmitting={isCreating || isUpdating}
+        isSubmitting={isCreating || isUpdating || isSaving}
         onOpenChange={(open) => {
           setFormOpen(open);
           if (!open) {
@@ -263,9 +268,8 @@ export default function CustomProvidersSettingsPage(): JSX.Element {
             { providerId: deleteTarget.id },
             {
               onSuccess: () => {
-                setDeleteTarget(null);
-                setSuccessData({
-                  title: t("settings.customProviders.deleted"),
+                applyRegistry(t("settings.customProviders.deleted"), () => {
+                  setDeleteTarget(null);
                 });
               },
               onError: (error) => {

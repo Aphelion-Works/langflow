@@ -9,8 +9,9 @@ using the same settings shell as MCP and other pages. The loopback manager web U
 ## API
 
 Routes live under `/api/v1/extensions/custom-providers` and delegate to the Aphelion
-`lfx-custom-providers` `ManagerService`. Save applies the extension build into the
-running Python environment via `sys.executable`.
+`lfx-custom-providers` `ManagerService`. The UI calls `POST .../save` automatically
+after add, edit, or delete so the extension build is applied into the running
+Python environment via `sys.executable` without a separate Save control.
 
 ## Extension registration
 
