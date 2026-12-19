@@ -29,9 +29,10 @@ live in `src/aphelion/extension-bridge/`.
 Tags follow `<upstream-semver>-rev.<n>` (for example `1.13.5-rev.2`). See
 `scripts/ci/aphelion_fork_release.py`.
 
-- **Automated:** the Monday 05:00 UTC `sync-upstream-langflow.yml` workflow merges
-  upstream `main`, opens a sync PR, then runs `fork-derivative-release.yml` on the
-  sync branch only when the merge **bumps the upstream semver** compared to fork
-  `main`. Same-version upstream commits do not produce a release.
-- **Manual:** `workflow_dispatch` on `fork-derivative-release.yml` (for example
-  fork-only `rev` bumps on `main` when upstream version is unchanged).
+- **Automated:** `sync-upstream-langflow.yml` (every 6 hours) merges upstream
+  `main` and opens a sync PR. The chained release step runs only when
+  `langflow-ai/langflow` has a **GitHub release** with **no** matching
+  `<version>-rev.*` fork tag yet, then may cut `<version>-rev.1` (not for
+  ordinary new upstream commits alone).
+- **Manual:** `workflow_dispatch` on `fork-derivative-release.yml` for fork-only
+  `<version>-rev.(n+1)` bumps (`scripts/ci/aphelion_fork_release.py` rules).

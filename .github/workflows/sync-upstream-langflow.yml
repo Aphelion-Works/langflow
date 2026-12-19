@@ -2,8 +2,8 @@ name: Sync upstream langflow-ai/langflow
 
 on:
   schedule:
-    # Mondays 05:00 UTC
-    - cron: "0 5 * * 1"
+    # Every 6 hours at :00 UTC
+    - cron: "0 */6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -17,7 +17,6 @@ jobs:
     outputs:
       merge_status: ${{ steps.merge.outputs.merge_status }}
       branch: ${{ steps.merge.outputs.branch }}
-      main_version_before: ${{ steps.versions.outputs.main_version_before }}
     steps:
       - name: Checkout fork
         uses: actions/checkout@v4
@@ -29,12 +28,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-      - name: Record fork main version
-        id: versions
-        run: |
-          MAIN_VERSION=$(git show origin/main:pyproject.toml | python3 -c "import sys, tomllib; print(tomllib.loads(sys.stdin.buffer.read())['project']['version'])")
-          echo "main_version_before=$MAIN_VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Merge upstream main
         id: merge
@@ -121,5 +114,4 @@ jobs:
     uses: ./.github/workflows/fork-derivative-release.yml
     with:
       ref: ${{ needs.merge-upstream.outputs.branch }}
-      require_new_upstream_version: true
-      version_before: ${{ needs.merge-upstream.outputs.main_version_before }}
+      after_upstream_sync: true

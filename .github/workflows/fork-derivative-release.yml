@@ -1,9 +1,9 @@
 name: Fork derivative release
 
 # Publishes tags ``<upstream-version>-rev.<n>`` (see scripts/ci/aphelion_fork_release.py).
-# Scheduled releases run only from sync-upstream-langflow.yml after a successful
-# upstream merge that bumps the upstream semver. Manual workflow_dispatch can
-# also tag fork-only revisions on main when needed.
+# After a successful upstream sync: only ``<upstream>-rev.1`` when langflow-ai/langflow
+# has a GitHub release the fork has not tagged yet (not for ordinary new commits).
+# Manual workflow_dispatch applies full -rev.n rules for fork-only bumps.
 
 on:
   workflow_call:
@@ -12,16 +12,11 @@ on:
         description: "Git ref to evaluate and tag"
         required: true
         type: string
-      require_new_upstream_version:
-        description: "When true, skip unless pyproject version differs from version_before"
+      after_upstream_sync:
+        description: "When true, only cut -rev.1 for a new upstream GitHub release with no fork tag yet"
         required: false
         type: boolean
         default: false
-      version_before:
-        description: "pyproject version on fork main before upstream merge (sync gate)"
-        required: false
-        type: string
-        default: ""
   workflow_dispatch:
     inputs:
       ref:
@@ -43,30 +38,7 @@ jobs:
           ref: ${{ inputs.ref || github.event.inputs.ref }}
           fetch-depth: 0
 
-      - name: Gate on new upstream version (sync-only)
-        id: version_gate
-        run: |
-          set -euo pipefail
-          if [ "${{ inputs.require_new_upstream_version }}" != "true" ]; then
-            echo "continue=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          BEFORE="${{ inputs.version_before }}"
-          AFTER=$(python3 -c "import pathlib, tomllib; print(tomllib.loads(pathlib.Path('pyproject.toml').read_text())['project']['version'])")
-          if [ -z "$BEFORE" ]; then
-            echo "version_before is required when require_new_upstream_version is true" >&2
-            exit 1
-          fi
-          if [ "$BEFORE" = "$AFTER" ]; then
-            echo "continue=false" >> "$GITHUB_OUTPUT"
-            echo "Sync did not bring a new upstream version (${BEFORE}); skipping derivative release."
-          else
-            echo "continue=true" >> "$GITHUB_OUTPUT"
-            echo "Upstream version changed: ${BEFORE} -> ${AFTER}"
-          fi
-
-      - name: Resolve latest upstream release
-        if: steps.version_gate.outputs.continue == 'true'
+      - name: Resolve latest upstream GitHub release
         id: upstream
         env:
           GH_TOKEN: ${{ github.token }}
@@ -76,8 +48,26 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "upstream_tag=$TAG" >> "$GITHUB_OUTPUT"
 
+      - name: Gate on new upstream GitHub release (post-sync only)
+        id: release_gate
+        run: |
+          set -euo pipefail
+          if [ "${{ inputs.after_upstream_sync }}" != "true" ]; then
+            echo "continue=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          VERSION="${{ steps.upstream.outputs.version }}"
+          EXISTING=$(git tag -l "${VERSION}-rev.*" | wc -l | tr -d ' ')
+          if [ "$EXISTING" != "0" ]; then
+            echo "continue=false" >> "$GITHUB_OUTPUT"
+            echo "Fork already has a derivative tag for upstream GitHub release ${VERSION}; skipping (use manual release for fork-only rev bumps)."
+          else
+            echo "continue=true" >> "$GITHUB_OUTPUT"
+            echo "No fork tag yet for upstream GitHub release ${VERSION}; eligible for ${VERSION}-rev.1."
+          fi
+
       - name: Collect fork tags for upstream version
-        if: steps.version_gate.outputs.continue == 'true'
+        if: steps.release_gate.outputs.continue == 'true'
         id: tags
         env:
           VERSION: ${{ steps.upstream.outputs.version }}
@@ -94,7 +84,7 @@ jobs:
           fi
 
       - name: Decide next derivative tag
-        if: steps.version_gate.outputs.continue == 'true'
+        if: steps.release_gate.outputs.continue == 'true'
         id: decide
         run: |
           python3 scripts/ci/aphelion_fork_release.py \
@@ -104,6 +94,15 @@ jobs:
             --latest-tag-sha "${{ steps.tags.outputs.latest_tag_sha }}" \
             --fork-tags-json fork-tags.json \
             --output release-decision.json
+          if [ "${{ inputs.after_upstream_sync }}" = "true" ]; then
+            ACTION=$(jq -r .action release-decision.json)
+            TAG=$(jq -r .tag release-decision.json)
+            if [ "$ACTION" = "create" ] && [ "$TAG" != "${{ steps.upstream.outputs.version }}-rev.1" ]; then
+              jq -n \
+                --arg reason "Automated releases after sync only create <upstream>-rev.1 on a new langflow-ai/langflow GitHub release; use workflow_dispatch for fork-only revision bumps." \
+                '{action: "skip", tag: null, reason: $reason}' > release-decision.json
+            fi
+          fi
           cat release-decision.json
           ACTION=$(jq -r .action release-decision.json)
           TAG=$(jq -r .tag release-decision.json)
@@ -111,7 +110,7 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
       - name: Create GitHub release
-        if: steps.version_gate.outputs.continue == 'true' && steps.decide.outputs.action == 'create' && steps.decide.outputs.tag != ''
+        if: steps.release_gate.outputs.continue == 'true' && steps.decide.outputs.action == 'create' && steps.decide.outputs.tag != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
