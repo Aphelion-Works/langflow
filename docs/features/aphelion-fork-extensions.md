@@ -27,4 +27,11 @@ live in `src/aphelion/extension-bridge/`.
 ## Derivative releases
 
 Tags follow `<upstream-semver>-rev.<n>` (for example `1.13.5-rev.2`). See
-`scripts/ci/aphelion_fork_release.py` and `.github/workflows/fork-derivative-release.yml`.
+`scripts/ci/aphelion_fork_release.py`.
+
+- **Automated:** the Monday 05:00 UTC `sync-upstream-langflow.yml` workflow merges
+  upstream `main`, opens a sync PR, then runs `fork-derivative-release.yml` on the
+  sync branch only when the merge **bumps the upstream semver** compared to fork
+  `main`. Same-version upstream commits do not produce a release.
+- **Manual:** `workflow_dispatch` on `fork-derivative-release.yml` (for example
+  fork-only `rev` bumps on `main` when upstream version is unchanged).
