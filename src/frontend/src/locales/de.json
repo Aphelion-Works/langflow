@@ -4205,5 +4205,11 @@
   "settings.upgrade.applyNothingReady": "Keiner der geprüften Flows kann automatisch aktualisiert werden.",
   "settings.upgrade.applyNeedsConfirmation": "Bestätigen Sie, dass Sie die Aktualisierungen geprüft haben und eine aktuelle Sicherung besitzen.",
   "settings.upgrade.check.release": "Langflow {{version}}",
-  "settings.extensionScreen.missing": "Erweiterungsbildschirm ist nicht verfügbar."
+  "settings.extensionScreen.externalLead": "Diese Erweiterung in einem externen Fenster öffnen:",
+  "settings.extensionScreen.loadingDescription": "Erweiterungseinstellungen werden geladen.",
+  "settings.extensionScreen.missing": "Erweiterungsbildschirm ist nicht verfügbar.",
+  "settings.extensionScreen.missingDescription": "Die angeforderte Erweiterung ist nicht installiert oder hat keinen Einstellungsbildschirm registriert.",
+  "settings.extensionScreen.missingTitle": "Erweiterung nicht verfügbar",
+  "settings.extensionScreen.pageDescription": "{{title}} im Bereich unten verwalten.",
+  "settings.extensionScreen.unconfigured": "Dieser Erweiterungsbildschirm ist nicht konfiguriert."
 }

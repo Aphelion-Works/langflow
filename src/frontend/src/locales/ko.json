@@ -4204,5 +4204,11 @@
   "settings.upgrade.applyNothingReady": "미리 본 Flow 중 자동으로 업데이트할 수 있는 항목이 없습니다.",
   "settings.upgrade.applyNeedsConfirmation": "업데이트를 검토했고 최신 백업이 있음을 확인하세요.",
   "settings.upgrade.check.release": "Langflow {{version}}",
-  "settings.extensionScreen.missing": "확장 화면을 사용할 수 없습니다."
+  "settings.extensionScreen.externalLead": "이 확장을 외부 창에서 열기:",
+  "settings.extensionScreen.loadingDescription": "확장 설정을 로드하는 중입니다.",
+  "settings.extensionScreen.missing": "확장 화면을 사용할 수 없습니다.",
+  "settings.extensionScreen.missingDescription": "요청한 확장이 설치되지 않았거나 설정 화면이 등록되지 않았습니다.",
+  "settings.extensionScreen.missingTitle": "확장을 사용할 수 없음",
+  "settings.extensionScreen.pageDescription": "아래 패널에서 {{title}}을(를) 관리하세요.",
+  "settings.extensionScreen.unconfigured": "이 확장 화면이 구성되지 않았습니다."
 }

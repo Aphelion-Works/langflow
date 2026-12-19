@@ -4205,5 +4205,11 @@
   "settings.upgrade.applyNothingReady": "Aucun des flux prévisualisés ne peut être mis à jour automatiquement.",
   "settings.upgrade.applyNeedsConfirmation": "Confirmez que vous avez examiné les mises à jour et disposez d’une sauvegarde récente.",
   "settings.upgrade.check.release": "Langflow {{version}}",
-  "settings.extensionScreen.missing": "L'écran d'extension n'est pas disponible."
+  "settings.extensionScreen.externalLead": "Ouvrez cette extension dans une fenêtre externe :",
+  "settings.extensionScreen.loadingDescription": "Chargement des paramètres de l'extension.",
+  "settings.extensionScreen.missing": "L'écran d'extension n'est pas disponible.",
+  "settings.extensionScreen.missingDescription": "L'extension demandée n'est pas installée ou n'a pas enregistré d'écran de paramètres.",
+  "settings.extensionScreen.missingTitle": "Extension indisponible",
+  "settings.extensionScreen.pageDescription": "Gérez {{title}} depuis le panneau ci-dessous.",
+  "settings.extensionScreen.unconfigured": "Cet écran d'extension n'est pas configuré."
 }

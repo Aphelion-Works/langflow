@@ -1,38 +1,74 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
+import Loading from "@/components/ui/loading";
 import {
   type ExtensionSettingsScreen,
   useGetExtensionSettingsScreens,
 } from "@/controllers/API/queries/extensions/use-get-extension-settings-screens";
+import SettingsPageHeader from "@/pages/SettingsPage/components/SettingsPageHeader";
 
-function screenContent(screen: ExtensionSettingsScreen): JSX.Element {
+function ExtensionSettingsPanel({
+  screen,
+}: {
+  screen: ExtensionSettingsScreen;
+}): JSX.Element {
+  const { t } = useTranslation();
+
   if (screen.kind === "external" && screen.external_href) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <div className="rounded-lg border border-border bg-muted/30 p-6">
+        <p className="text-sm text-muted-foreground">
+          {t("settings.extensionScreen.externalLead")}
+        </p>
         <a
-          className="text-accent-pink-foreground underline"
+          className="mt-2 inline-block text-sm font-medium text-accent-pink-foreground underline underline-offset-4"
           href={screen.external_href}
           rel="noreferrer"
+          target="_blank"
         >
           {screen.external_href}
         </a>
-      </p>
+      </div>
     );
   }
+
   if (screen.iframe_src) {
     return (
-      <iframe
-        data-testid="extension-settings-iframe"
-        className="h-[min(70vh,40rem)] w-full rounded-md border border-border bg-background"
-        src={screen.iframe_src}
-        title={screen.title}
-      />
+      <div className="flex h-[calc(100vh-305px)] w-full min-h-[min(24rem,70vh)] flex-col overflow-hidden rounded-lg border bg-background">
+        <iframe
+          className="min-h-0 w-full flex-1 border-0 bg-background"
+          data-testid="extension-settings-iframe"
+          src={screen.iframe_src}
+          title={screen.title}
+        />
+      </div>
     );
   }
+
   return (
-    <p className="text-sm text-muted-foreground">
-      This extension screen is not configured.
-    </p>
+    <div className="rounded-lg border border-border bg-muted/30 p-6">
+      <p className="text-sm text-muted-foreground">
+        {t("settings.extensionScreen.unconfigured")}
+      </p>
+    </div>
+  );
+}
+
+function ExtensionSettingsShell({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description: string;
+  children: ReactNode;
+}): JSX.Element {
+  return (
+    <div className="flex w-full flex-col gap-6">
+      <SettingsPageHeader title={title} description={description} />
+      {children}
+    </div>
   );
 }
 
@@ -45,24 +81,40 @@ export default function ExtensionSettingsScreenPage(): JSX.Element {
 
   if (isLoading) {
     return (
-      <p className="text-sm text-muted-foreground">{t("common.loading")}</p>
+      <ExtensionSettingsShell
+        description={t("settings.extensionScreen.loadingDescription")}
+        title={t("common.loading")}
+      >
+        <div className="flex h-48 w-full items-center justify-center rounded-lg border bg-background">
+          <Loading />
+        </div>
+      </ExtensionSettingsShell>
     );
   }
 
   if (!screen) {
     return (
-      <p className="text-sm text-muted-foreground">
-        {t("settings.extensionScreen.missing")}
-      </p>
+      <ExtensionSettingsShell
+        description={t("settings.extensionScreen.missingDescription")}
+        title={t("settings.extensionScreen.missingTitle")}
+      >
+        <div className="rounded-lg border border-border bg-muted/30 p-6">
+          <p className="text-sm text-muted-foreground">
+            {t("settings.extensionScreen.missing")}
+          </p>
+        </div>
+      </ExtensionSettingsShell>
     );
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <header>
-        <h2 className="text-lg font-semibold">{screen.title}</h2>
-      </header>
-      {screenContent(screen)}
-    </div>
+    <ExtensionSettingsShell
+      description={t("settings.extensionScreen.pageDescription", {
+        title: screen.title,
+      })}
+      title={screen.title}
+    >
+      <ExtensionSettingsPanel screen={screen} />
+    </ExtensionSettingsShell>
   );
 }

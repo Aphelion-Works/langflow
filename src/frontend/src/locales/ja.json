@@ -4205,5 +4205,11 @@
   "settings.upgrade.applyNothingReady": "プレビューしたフローはどれも自動で更新できません。",
   "settings.upgrade.applyNeedsConfirmation": "更新を確認し、最新のバックアップがあることを確認してください。",
   "settings.upgrade.check.release": "Langflow {{version}}",
-  "settings.extensionScreen.missing": "拡張機能の画面を利用できません。"
+  "settings.extensionScreen.externalLead": "この拡張機能を外部ウィンドウで開く:",
+  "settings.extensionScreen.loadingDescription": "拡張機能の設定を読み込んでいます。",
+  "settings.extensionScreen.missing": "拡張機能の画面を利用できません。",
+  "settings.extensionScreen.missingDescription": "要求された拡張機能がインストールされていないか、設定画面が登録されていません。",
+  "settings.extensionScreen.missingTitle": "拡張機能を利用できません",
+  "settings.extensionScreen.pageDescription": "下のパネルから {{title}} を管理します。",
+  "settings.extensionScreen.unconfigured": "この拡張機能の画面は設定されていません。"
 }

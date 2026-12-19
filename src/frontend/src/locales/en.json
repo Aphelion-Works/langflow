@@ -4204,5 +4204,11 @@
   "settings.upgrade.applyNothingReady": "None of the previewed flows can be updated automatically.",
   "settings.upgrade.applyNeedsConfirmation": "Confirm that you reviewed the updates and have a current backup.",
   "settings.upgrade.check.release": "Langflow {{version}}",
-  "settings.extensionScreen.missing": "Extension screen is not available."
+  "settings.extensionScreen.externalLead": "Open this extension in an external window:",
+  "settings.extensionScreen.loadingDescription": "Loading extension settings.",
+  "settings.extensionScreen.missing": "Extension screen is not available.",
+  "settings.extensionScreen.missingDescription": "The requested extension is not installed or did not register a settings screen.",
+  "settings.extensionScreen.missingTitle": "Extension unavailable",
+  "settings.extensionScreen.pageDescription": "Manage {{title}} from the panel below.",
+  "settings.extensionScreen.unconfigured": "This extension screen is not configured."
 }

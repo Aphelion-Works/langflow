@@ -4205,5 +4205,11 @@
   "settings.upgrade.applyNothingReady": "Ninguno de los flujos previsualizados se puede actualizar automáticamente.",
   "settings.upgrade.applyNeedsConfirmation": "Confirme que revisó las actualizaciones y que tiene una copia de seguridad reciente.",
   "settings.upgrade.check.release": "Langflow {{version}}",
-  "settings.extensionScreen.missing": "La pantalla de la extensión no está disponible."
+  "settings.extensionScreen.externalLead": "Abra esta extensión en una ventana externa:",
+  "settings.extensionScreen.loadingDescription": "Cargando la configuración de la extensión.",
+  "settings.extensionScreen.missing": "La pantalla de la extensión no está disponible.",
+  "settings.extensionScreen.missingDescription": "La extensión solicitada no está instalada o no registró una pantalla de configuración.",
+  "settings.extensionScreen.missingTitle": "Extensión no disponible",
+  "settings.extensionScreen.pageDescription": "Administre {{title}} desde el panel inferior.",
+  "settings.extensionScreen.unconfigured": "Esta pantalla de extensión no está configurada."
 }

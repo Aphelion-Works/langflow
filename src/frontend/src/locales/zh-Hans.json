@@ -4204,5 +4204,11 @@
   "settings.upgrade.applyNothingReady": "预览的流程都无法自动更新。",
   "settings.upgrade.applyNeedsConfirmation": "请确认你已检查更新并有最新的备份。",
   "settings.upgrade.check.release": "Langflow {{version}}",
-  "settings.extensionScreen.missing": "扩展屏幕不可用。"
+  "settings.extensionScreen.externalLead": "在外部窗口中打开此扩展：",
+  "settings.extensionScreen.loadingDescription": "正在加载扩展设置。",
+  "settings.extensionScreen.missing": "扩展屏幕不可用。",
+  "settings.extensionScreen.missingDescription": "请求的扩展未安装或未注册设置屏幕。",
+  "settings.extensionScreen.missingTitle": "扩展不可用",
+  "settings.extensionScreen.pageDescription": "在下方面板中管理 {{title}}。",
+  "settings.extensionScreen.unconfigured": "此扩展屏幕未配置。"
 }

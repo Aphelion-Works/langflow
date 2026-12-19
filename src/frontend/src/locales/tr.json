@@ -4204,5 +4204,11 @@
   "settings.upgrade.applyNothingReady": "Önizlenen Flow'ların hiçbiri otomatik olarak güncellenemiyor.",
   "settings.upgrade.applyNeedsConfirmation": "Güncellemeleri gözden geçirdiğinizi ve güncel bir yedeğiniz olduğunu onaylayın.",
   "settings.upgrade.check.release": "Langflow {{version}}",
-  "settings.extensionScreen.missing": "Uzantı ekranı kullanılamıyor."
+  "settings.extensionScreen.externalLead": "Bu uzantıyı harici bir pencerede açın:",
+  "settings.extensionScreen.loadingDescription": "Uzantı ayarları yükleniyor.",
+  "settings.extensionScreen.missing": "Uzantı ekranı kullanılamıyor.",
+  "settings.extensionScreen.missingDescription": "İstenen uzantı yüklü değil veya bir ayarlar ekranı kaydetmedi.",
+  "settings.extensionScreen.missingTitle": "Uzantı kullanılamıyor",
+  "settings.extensionScreen.pageDescription": "{{title}} öğesini aşağıdaki panelden yönetin.",
+  "settings.extensionScreen.unconfigured": "Bu uzantı ekranı yapılandırılmadı."
 }
