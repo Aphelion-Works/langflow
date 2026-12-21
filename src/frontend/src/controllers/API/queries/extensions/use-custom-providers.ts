@@ -6,9 +6,7 @@ import { api } from "../../api";
 import { getURL } from "../../helpers/constants";
 import { UseRequestProcessor } from "../../services/request-processor";
 
-export type CustomProviderProtocol =
-  | "openai_compatible"
-  | "claude_compatible";
+export type CustomProviderProtocol = "openai_compatible" | "claude_compatible";
 
 export interface CustomProvider {
   id: string;

@@ -3,6 +3,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { hasGlobalVariableValue } from "@/constants/dbProviderConstants";
 import {
+  LLAMACPP_BASE_URL_VARIABLE_KEY,
+  LLAMACPP_DEFAULT_BASE_URL,
+  LLAMACPP_PROVIDER_NAME,
+  mergeLlamaCppProviderVariables,
+} from "@/constants/llamacppProviderConstants";
+import {
   PROVIDER_VARIABLE_MAPPING,
   ProviderVariable,
   VARIABLE_CATEGORY,
@@ -321,12 +327,12 @@ export const useProviderConfiguration = ({
     const providerName = trustedSelectedProvider.provider;
     const apiVariables = providerVariablesMapping[providerName];
     if (Array.isArray(apiVariables) && apiVariables.length > 0) {
-      return apiVariables;
+      return mergeLlamaCppProviderVariables(providerName, apiVariables);
     }
 
     const staticVariableKey = PROVIDER_VARIABLE_MAPPING[providerName];
     if (staticVariableKey) {
-      return [
+      return mergeLlamaCppProviderVariables(providerName, [
         {
           variable_name: "API Key",
           variable_key: staticVariableKey,
@@ -335,7 +341,11 @@ export const useProviderConfiguration = ({
           is_list: false,
           options: [],
         },
-      ];
+      ]);
+    }
+
+    if (providerName === LLAMACPP_PROVIDER_NAME) {
+      return mergeLlamaCppProviderVariables(providerName, []);
     }
 
     return [];
@@ -367,6 +377,29 @@ export const useProviderConfiguration = ({
     },
     [globalVariables],
   );
+
+  useEffect(() => {
+    const providerName = trustedSelectedProvider?.provider;
+    if (providerName !== LLAMACPP_PROVIDER_NAME) {
+      return;
+    }
+    if (isVariableConfigured(LLAMACPP_BASE_URL_VARIABLE_KEY)) {
+      return;
+    }
+    setVariableValues((previous) => {
+      if (previous[LLAMACPP_BASE_URL_VARIABLE_KEY]?.trim()) {
+        return previous;
+      }
+      return {
+        ...previous,
+        [LLAMACPP_BASE_URL_VARIABLE_KEY]: LLAMACPP_DEFAULT_BASE_URL,
+      };
+    });
+  }, [
+    trustedSelectedProvider?.provider,
+    configurationContextKey,
+    isVariableConfigured,
+  ]);
 
   // Custom providers register an optional API key with live_discovery; the URL
   // is fixed on Custom model providers, so Model providers should still show
@@ -447,12 +480,21 @@ export const useProviderConfiguration = ({
         }
       }
     }
+    if (
+      trustedSelectedProvider?.provider === LLAMACPP_PROVIDER_NAME &&
+      !variables[LLAMACPP_BASE_URL_VARIABLE_KEY]?.trim() &&
+      !isVariableConfigured(LLAMACPP_BASE_URL_VARIABLE_KEY)
+    ) {
+      variables[LLAMACPP_BASE_URL_VARIABLE_KEY] = LLAMACPP_DEFAULT_BASE_URL;
+    }
     return variables;
   }, [
     providerVariables,
     variableValues,
     globalVariables,
     isConfiguredOptionalVariableCleared,
+    trustedSelectedProvider?.provider,
+    isVariableConfigured,
   ]);
 
   // Validate credentials with the backend
@@ -599,6 +641,19 @@ export const useProviderConfiguration = ({
       setIsFetchingAfterSave(true);
       try {
         await invalidateProviderQueries();
+        const catalog = queryClient.getQueryData<
+          { provider: string; discovery_error?: string }[]
+        >(providerCatalogQueryKey);
+        const discoveryError =
+          catalog
+            ?.find((row) => row.provider === providerName)
+            ?.discovery_error?.trim() ?? "";
+        if (discoveryError) {
+          setValidationState("invalid");
+          setValidationError(discoveryError);
+          setValidationFailed(true);
+          return;
+        }
         if (isCurrentConfigurationContext()) {
           setVariableValues({});
           setSuccessData({
@@ -739,6 +794,20 @@ export const useProviderConfiguration = ({
       setIsFetchingAfterSave(true);
       await refreshProviderCaches();
 
+      const catalog = queryClient.getQueryData<
+        { provider: string; discovery_error?: string }[]
+      >(providerCatalogQueryKey);
+      const discoveryError =
+        catalog
+          ?.find((row) => row.provider === providerName)
+          ?.discovery_error?.trim() ?? "";
+      if (discoveryError) {
+        setValidationState("invalid");
+        setValidationError(discoveryError);
+        setValidationFailed(true);
+        return;
+      }
+
       if (isCurrentConfigurationContext()) {
         setVariableValues({});
         setSuccessData({
@@ -796,6 +865,8 @@ export const useProviderConfiguration = ({
     refreshAllModelInputs,
     isCurrentConfigurationContext,
     isOptionalCredentialForm,
+    queryClient,
+    providerCatalogQueryKey,
   ]);
 
   // Activate providers that don't need API keys (e.g., Ollama)
