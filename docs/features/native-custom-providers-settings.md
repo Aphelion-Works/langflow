@@ -28,6 +28,11 @@ Each provider selects **OpenAI-compatible** (`/chat/completions`, default) or
 **Claude-compatible** (`/messages` with `anthropic-version`). Providers without a
 stored protocol remain OpenAI-compatible.
 
+The API base URL is saved on the Custom model providers screen and emitted as
+`metadata.base_url` in the built extension. **Settings → Model providers** then
+only asks for credentials (same pattern as fixed-endpoint core providers); the
+base URL field is not shown there.
+
 The `LlamaCpp` provider icon is registered in `lazyIconImports.ts` for the model
 provider picker (llama.cpp extension).
 
