@@ -3,10 +3,10 @@
 ## Extension packages in the fork install
 
 Default fork install dependencies (between `aphelion-extensions:deps-start` and
-`aphelion-extensions:deps-end` in `pyproject.toml`) ship **llama.cpp**,
-**custom providers**, and **agent backups** for the initial release. Other
-extension sources may be vendored under `src/aphelion/extensions/` without being
-installed by default (for example **GitHub Agent Skills**, parked until a later
+`aphelion-extensions:deps-end` in `pyproject.toml`) ship **llama.cpp** and
+**custom providers** for the initial release. Other extension sources may be
+vendored under `src/aphelion/extensions/` without being installed by default
+(for example **GitHub Agent Skills** and **agent backups**, parked until a later
 release).
 
 - **`aphelion-extensions:deps-start` … `aphelion-extensions:deps-end`** — version

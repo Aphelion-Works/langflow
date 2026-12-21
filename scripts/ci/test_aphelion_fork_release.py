@@ -46,7 +46,7 @@ def test_fork_only_commit_bumps_rev_on_same_upstream():
     assert decision.tag == "1.13.5-rev.2"
 
 
-def test_initial_release_aphelion_deps_exclude_parked_agent_skills():
+def test_initial_release_aphelion_deps_exclude_parked_extensions():
     pyproject = Path(__file__).resolve().parents[2] / "pyproject.toml"
     text = pyproject.read_text(encoding="utf-8")
     start = text.index("# aphelion-extensions:deps-start")
@@ -54,7 +54,7 @@ def test_initial_release_aphelion_deps_exclude_parked_agent_skills():
     block = text[start:end]
     assert "lfx-llamacpp" in block
     assert "lfx-custom-providers" in block
-    assert "lfx-agent-backups" in block
+    assert "lfx-agent-backups" not in block
     assert "lfx-agent-skills" not in block
 
 

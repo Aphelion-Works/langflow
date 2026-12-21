@@ -4,7 +4,6 @@ import { useLocation, useParams } from "react-router-dom";
 import PaginatorComponent from "@/components/common/paginatorComponent";
 import CardsWrapComponent from "@/components/core/cardsWrapComponent";
 import { useStartNewFlow } from "@/components/core/flowBuilderWelcome/hooks/use-start-new-flow";
-import ProjectAgentBackupPanel from "@/components/extensions/ProjectAgentBackupPanel";
 import { PermissionsProvider } from "@/contexts/permissionsContext";
 import { useGetFolderQuery } from "@/controllers/API/queries/folders/use-get-folder";
 import { CustomBanner } from "@/customization/components/custom-banner";
@@ -36,7 +35,6 @@ const PAGE_TITLE_KEYS: Record<FlowTabType, string> = {
   deployments: "mainPage.tabDeployments",
   components: "mainPage.tabComponents",
   mcp: "mainPage.mcpServer",
-  backup: "mainPage.tabBackup",
 };
 
 const HomePage = ({ type }: { type: "flows" | "components" | "mcp" }) => {
@@ -102,17 +100,14 @@ const HomePage = ({ type }: { type: "flows" | "components" | "mcp" }) => {
     setPageIndex(1);
   }
 
-  const { data: folderData, isLoading } = useGetFolderQuery(
-    {
-      id: folderId ?? myCollectionId,
-      page: projectChanged ? 1 : pageIndex,
-      size: pageSize,
-      is_component: flowType === "components",
-      is_flow: flowType === "flows",
-      search,
-    },
-    { enabled: flowType !== "backup" },
-  );
+  const { data: folderData, isLoading } = useGetFolderQuery({
+    id: folderId ?? myCollectionId,
+    page: projectChanged ? 1 : pageIndex,
+    size: pageSize,
+    is_component: flowType === "components",
+    is_flow: flowType === "flows",
+    search,
+  });
 
   const data = {
     flows: folderData?.flows?.items ?? [],
@@ -171,9 +166,7 @@ const HomePage = ({ type }: { type: "flows" | "components" | "mcp" }) => {
   }, [flows, folderId, myCollectionId, folderData, isLoading]);
 
   const handleFileDrop = useFileDrop(
-    isEmptyFolder || flowType === "backup" || flowType === "mcp"
-      ? undefined
-      : flowType,
+    isEmptyFolder || flowType === "mcp" ? undefined : flowType,
   );
 
   useEffect(() => {
@@ -254,9 +247,7 @@ const HomePage = ({ type }: { type: "flows" | "components" | "mcp" }) => {
 
   return (
     <CardsWrapComponent
-      onFileDrop={
-        flowType === "mcp" || flowType === "backup" ? undefined : handleFileDrop
-      }
+      onFileDrop={flowType === "mcp" ? undefined : handleFileDrop}
       dragMessage={
         isEmptyFolder
           ? t("home.dragFlowsOrComponents")
@@ -310,9 +301,7 @@ const HomePage = ({ type }: { type: "flows" | "components" | "mcp" }) => {
                     />
                   ) : (
                     <div className="flex h-full flex-col">
-                      {flowType === "backup" && currentFolderId ? (
-                        <ProjectAgentBackupPanel projectId={currentFolderId} />
-                      ) : isLoading || isEmptyFolder === null ? (
+                      {isLoading || isEmptyFolder === null ? (
                         view === "grid" ? (
                           <div className="mt-4 grid grid-cols-1 gap-1 md:grid-cols-2 lg:grid-cols-3">
                             <ListSkeleton />

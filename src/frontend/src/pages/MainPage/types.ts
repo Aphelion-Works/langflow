@@ -1,6 +1,1 @@
-export type FlowTabType =
-  | "flows"
-  | "components"
-  | "mcp"
-  | "deployments"
-  | "backup";
+export type FlowTabType = "flows" | "components" | "mcp" | "deployments";

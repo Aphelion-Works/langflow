@@ -15,6 +15,6 @@ Packages under this directory are copied from
 new commit, update this table, then run `uv lock`.
 
 **Initial fork install** (`aphelion-extensions:deps` in `pyproject.toml`) ships
-`lfx-llamacpp`, `lfx-custom-providers`, and `lfx-agent-backups`. Vendored
-sources for parked extensions (for example `lfx-agent-skills`) stay in-tree for
-later releases but are not default dependencies.
+`lfx-llamacpp` and `lfx-custom-providers`. Vendored sources for parked
+extensions (for example `lfx-agent-skills`, `lfx-agent-backups`) stay in-tree
+for later releases but are not default dependencies.

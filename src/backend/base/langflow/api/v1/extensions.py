@@ -33,14 +33,6 @@ from langflow.services.extension_settings_screens import (
 router = APIRouter(prefix="/extensions", tags=["Extensions"])
 router.include_router(custom_providers_router)
 
-try:
-    from lfx_agent_backups.api import router as agent_backups_router
-except ImportError:
-    agent_backups_router = None
-
-if agent_backups_router is not None:
-    router.include_router(agent_backups_router)
-
 
 class ExtensionEventResponse(BaseModel):
     type: str
