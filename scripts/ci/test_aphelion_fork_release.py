@@ -46,6 +46,19 @@ def test_fork_only_commit_bumps_rev_on_same_upstream():
     assert decision.tag == "1.13.5-rev.2"
 
 
+def test_cursor_branch_ci_workflow_exists():
+    workflow = (
+        Path(__file__).resolve().parents[2]
+        / ".github"
+        / "workflows"
+        / "aphelion-cursor-branch-ci.yml"
+    )
+    assert workflow.is_file()
+    text = workflow.read_text(encoding="utf-8")
+    assert "push:" in text
+    assert "cursor/**" in text
+
+
 def test_initial_release_aphelion_deps_exclude_parked_extensions():
     pyproject = Path(__file__).resolve().parents[2] / "pyproject.toml"
     text = pyproject.read_text(encoding="utf-8")

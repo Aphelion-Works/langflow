@@ -27,6 +27,11 @@ on:
         required: false
         type: boolean
         default: false
+      skip-nightly-check:
+        description: "Bypass the nightly PyPI freshness gate"
+        required: false
+        type: boolean
+        default: false
       runs-on:
         description: "Runner to use for the tests"
         required: false
@@ -241,6 +246,7 @@ jobs:
         uses: dorny/paths-filter@v4
         with:
           filters: ./.github/changes-filter.yaml
+          base: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.ref || 'main' }}
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
@@ -580,7 +586,7 @@ jobs:
       EXIT_CODE: ${{ (contains(needs.*.result, 'failure') ||
         contains(needs.*.result, 'cancelled') ||
         (needs.set-ci-condition.outputs.should-run-ci == 'true' && !inputs.run-all-tests && needs.path-filter.result != 'success') ||
-        (needs.check-nightly-status.outputs.should-proceed != 'true' && github.event_name != 'workflow_dispatch' && github.event_name != 'merge_group' && needs.path-filter.outputs.docs-only != 'true' && !contains(github.event.pull_request.labels.*.name, 'skip-nightly-check')))
+        (needs.check-nightly-status.outputs.should-proceed != 'true' && github.event_name != 'workflow_dispatch' && github.event_name != 'merge_group' && !inputs.skip-nightly-check && needs.path-filter.outputs.docs-only != 'true' && !contains(github.event.pull_request.labels.*.name, 'skip-nightly-check')))
         && '1' || '0' }}
     steps:
       - name: "CI Success"
