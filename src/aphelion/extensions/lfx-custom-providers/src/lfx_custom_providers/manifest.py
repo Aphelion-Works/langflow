@@ -47,10 +47,10 @@ def hooks_source(providers: list[Provider]) -> str:
         "",
         "from __future__ import annotations",
         "",
-        "from lfx_custom_providers.langflow_connection import install_metadata_base_url_hook",
+        "from lfx_custom_providers.langflow_connection import install_custom_provider_hooks",
         "from lfx_custom_providers.runtime import fetch_live_models, validate_credentials",
         "",
-        "install_metadata_base_url_hook()",
+        "install_custom_provider_hooks()",
         "",
     ]
     for item in providers:
@@ -125,7 +125,7 @@ def _provider_entry(item: Provider) -> dict[str, object]:
         "protocol": protocol,
         "icon": "Bot",
         "max_tokens_field_name": "max_tokens",
-        "variables": [_credential_variable(item, suffix)],
+        "variables": _settings_variables(item, suffix),
         "mapping": {"model_class": "ChatOpenAI", "model_param": "model"},
     }
     if item.base_url:
@@ -141,9 +141,14 @@ def _provider_entry(item: Provider) -> dict[str, object]:
         "live_discovery": f"lfx_custom_providers.generated.hooks:fetch_{suffix}",
         "validator": f"lfx_custom_providers.generated.hooks:validate_{suffix}",
     }
-    variables = entry["metadata"]["variables"]
-    variables[0]["is_" + "secret"] = True
     return entry
+
+
+def _settings_variables(item: Provider, suffix: str) -> list[dict[str, object]]:
+    """Variables shown in Settings → Model providers (optional API key only)."""
+    credential = _credential_variable(item, suffix)
+    credential["is_" + "secret"] = True
+    return [credential]
 
 
 def _credential_variable(item: Provider, suffix: str) -> dict[str, object]:

@@ -39,7 +39,8 @@ const ProviderListItem = ({
             !isActive && "opacity-50 grayscale",
           )}
         />
-        <div className="flex min-w-0 flex-1 items-center gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <div className="flex min-w-0 items-center gap-3">
           <span
             className={cn(
               "truncate text-sm font-medium",
@@ -58,6 +59,15 @@ const ProviderListItem = ({
               {provider.model_count === 1 ? "model" : "models"}
             </Badge>
           )}
+          </div>
+          {provider.discovery_error ? (
+            <span
+              className="truncate text-xs text-destructive"
+              data-testid={`provider-discovery-error-${provider.provider}`}
+            >
+              {provider.discovery_error}
+            </span>
+          ) : null}
         </div>
       </div>
       {!showIcon && (

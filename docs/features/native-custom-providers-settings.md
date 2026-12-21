@@ -31,7 +31,8 @@ stored protocol remain OpenAI-compatible.
 The API base URL is saved on the Custom model providers screen and emitted as
 `metadata.base_url` in the built extension. **Settings → Model providers** then
 only asks for credentials (same pattern as fixed-endpoint core providers); the
-base URL field is not shown there.
+base URL field is not shown there. Live discovery uses that saved URL; failures
+surface as `discovery_error` on the provider row in the Model providers UI.
 
 The `LlamaCpp` provider icon is registered in `lazyIconImports.ts` for the model
 provider picker (llama.cpp extension).

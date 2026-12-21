@@ -22,6 +22,11 @@ from lfx.utils.ssrf_httpx import (
 )
 from lfx.utils.ssrf_protection import SSRFProtectionError
 
+from lfx_custom_providers.discovery_status import (
+    clear_discovery_error,
+    is_activate_api_key_placeholder,
+    record_discovery_error,
+)
 from lfx_custom_providers.parsing import parse_model_ids
 from lfx_custom_providers.protocol import (
     ANTHROPIC_VERSION,
@@ -58,8 +63,16 @@ def fetch_live_models(
     if model_type != "llm":
         return []
     record = _runtime_record(provider_id)
+    canonical = record["canonical_name"]
+    if not isinstance(canonical, str):
+        return []
+    clear_discovery_error(canonical)
     base_url = _resolve_base_url(record, user_id=user_id)
     if not base_url:
+        record_discovery_error(
+            canonical,
+            "No base URL is configured. Set it on Custom model providers and rebuild.",
+        )
         return []
     try:
         model_ids = list_model_ids(
@@ -70,15 +83,19 @@ def fetch_live_models(
             protocol=record.get("protocol", PROTOCOL_OPENAI),
         )
     except ProviderEndpointError as exc:
-        logger.debug(
-            "Could not fetch models for %s: %s",
-            record["canonical_name"],
-            redact_text(str(exc)),
+        message = redact_text(str(exc))
+        record_discovery_error(canonical, message)
+        logger.info("Live model discovery failed for %s: %s", canonical, message)
+        return []
+    if not model_ids:
+        record_discovery_error(
+            canonical,
+            "The configured endpoint returned no models from /v1/models.",
         )
         return []
     return [
         create_model_metadata(
-            provider=record["canonical_name"],
+            provider=canonical,
             name=model_id,
             icon=ICON,
             model_type="llm",
@@ -120,7 +137,13 @@ def validate_credentials(
         )
     except ProviderEndpointError as exc:
         raise ValueError(redact_text(str(exc))) from exc
-    if model_name and model_ids and model_name not in model_ids:
+    if not model_ids:
+        raise ValueError(
+            f"{record['canonical_name']} returned no models from the configured "
+            "endpoint. Check that the server is running and lists models at "
+            "/v1/models."
+        )
+    if model_name and model_name not in model_ids:
         message = (
             f"Model {model_name!r} is not in the {record['canonical_name']} model list."
         )
@@ -400,10 +423,16 @@ def _read_variable(user_id: UUID | str | None, key: str) -> str | None:
         logger.debug("Could not read %s", key, exc_info=True)
         value = None
     if isinstance(value, str) and value.strip():
-        return value.strip()
+        cleaned = value.strip()
+        if is_activate_api_key_placeholder(key, cleaned):
+            return None
+        return cleaned
     if is_env_fallback_disabled():
         return None
-    return provider_variable_from_env(key)
+    env_value = provider_variable_from_env(key)
+    if is_activate_api_key_placeholder(key, env_value):
+        return None
+    return env_value
 
 
 def _model_ids_from_response(response: httpx.Response) -> list[str]:

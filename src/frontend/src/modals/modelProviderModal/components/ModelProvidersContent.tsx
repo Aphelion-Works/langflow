@@ -189,8 +189,12 @@ const ModelProvidersContent = ({
           className={cn("px-4 pt-4 pb-6", !syncedSelectedProvider && "hidden")}
         >
           {syncedSelectedProvider?.discovery_error && (
-            <p role="alert" className="text-sm text-destructive">
-              {t("modelProviders.decisionDiscoveryError")}
+            <p
+              role="alert"
+              className="text-sm text-destructive"
+              data-testid="provider-discovery-error"
+            >
+              {syncedSelectedProvider.discovery_error}
             </p>
           )}
           <CustomModelProvidersEmptyState
