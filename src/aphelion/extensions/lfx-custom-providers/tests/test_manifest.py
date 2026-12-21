@@ -74,6 +74,26 @@ def test_empty_registry_is_not_built(tmp_path: Path) -> None:
         build_wheel(registry, source_root=PACKAGE_ROOT, outdir=tmp_path / "dist")
 
 
+def test_build_wheel_without_python_m_build_module(tmp_path: Path, monkeypatch) -> None:
+    registry = _registry_of(1, tmp_path)
+    outdir = tmp_path / "dist"
+
+    def _reject_build_subprocess(command, *args, **kwargs):
+        if "-m" in command and "build" in command:
+            raise AssertionError("python -m build must not be invoked")
+        raise OSError("hatchling is not installed")
+
+    monkeypatch.setattr(
+        "lfx_custom_providers.packaging._build_staged_wheel_hatchling",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(OSError("hatchling is not installed")),
+    )
+    monkeypatch.setattr("lfx_custom_providers.packaging.subprocess.run", _reject_build_subprocess)
+
+    wheel = build_wheel(registry, source_root=PACKAGE_ROOT, outdir=outdir)
+    assert wheel.is_file()
+    assert wheel.name.startswith("lfx_custom_providers-")
+
+
 def test_rename_keeps_saved_provider_identity(tmp_path: Path) -> None:
     registry = _registry_of(1, tmp_path)
     provider = registry.providers[0]

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import sys
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -61,6 +60,13 @@ def _clear_provider_registry():
     provider_registry.clear()
     yield
     provider_registry.clear()
+
+
+@pytest.fixture(autouse=True)
+def _isolate_runtime_custom_providers(monkeypatch, tmp_path):
+    from langflow.services import custom_providers_extension as cpe
+
+    monkeypatch.setattr(cpe, "_RUNTIME_SITE_ROOT", tmp_path / "runtime" / "site")
 
 
 def test_discover_finds_extension_json_on_sys_path_when_metadata_empty(tmp_path, monkeypatch):
@@ -124,6 +130,10 @@ def test_startup_ensure_builds_wheel_when_registry_has_providers(monkeypatch, tm
         "langflow.services.custom_providers_extension._startup_manager_service",
         lambda: mock_service,
     )
+    monkeypatch.setattr(
+        "langflow.services.custom_providers_extension._materialize_custom_providers_runtime",
+        lambda _service: True,
+    )
 
     _ensure_custom_providers_wheel_installed_at_startup()
 
@@ -182,10 +192,7 @@ def test_startup_survives_apply_build_failure_message(monkeypatch, tmp_path):
 
 
 def test_startup_registers_validator_for_registry_providers(monkeypatch, tmp_path):
-    import shutil
-
-    from lfx_custom_providers.manifest import write_generated
-    from lfx_custom_providers.packaging import version_for
+    from langflow.services import custom_providers_extension as cpe
 
     source_root = resolve_custom_providers_build_source_root()
     if source_root is None:
@@ -193,8 +200,6 @@ def test_startup_registers_validator_for_registry_providers(monkeypatch, tmp_pat
 
     registry_path = tmp_path / "registry.json"
     outdir = tmp_path / "dist"
-    site_packages = tmp_path / "site-packages"
-    site_packages.mkdir()
 
     registry = Registry.load(registry_path)
     registry.add("Startup Test Co", base_url="http://127.0.0.1:9/v1")
@@ -207,53 +212,22 @@ def test_startup_registers_validator_for_registry_providers(monkeypatch, tmp_pat
         source_root=source_root,
     )
 
-    def _install_wheel(wheel, *, dry_run=False, python=None):
-        del wheel, python
-        if dry_run:
-            return {"ok": True}
-        destination = site_packages / "lfx_custom_providers"
-        shutil.copytree(
-            source_root / "src" / "lfx_custom_providers",
-            destination,
-            dirs_exist_ok=True,
-        )
-        loaded = Registry.load(registry_path)
-        write_generated(destination, loaded.providers, version=version_for(loaded))
-        return {"ok": True, "wheel": str(outdir / "synthetic.whl")}
-
-    def _apply_build():
-        wheel_path = outdir / "lfx_custom_providers-test.whl"
-        wheel_path.parent.mkdir(parents=True, exist_ok=True)
-        wheel_path.write_bytes(b"PK")
-        return {"ok": True, "wheel": str(wheel_path)}
-
-    monkeypatch.setattr(service, "apply_build", _apply_build)
-    monkeypatch.setattr(service, "install_wheel", _install_wheel)
+    monkeypatch.setattr(cpe, "_startup_manager_service", lambda: service)
     monkeypatch.setattr(
-        "langflow.services.custom_providers_extension._startup_manager_service",
-        lambda: service,
+        service,
+        "install_wheel",
+        lambda *_args, **_kwargs: {"ok": True, "wheel": "unused"},
     )
     monkeypatch.setattr(
-        "langflow.services.custom_providers_extension._reload_custom_providers_modules",
-        lambda: None,
+        "lfx_custom_providers.packaging._build_staged_wheel_hatchling",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(OSError("hatchling missing")),
     )
 
-    previous_path = list(sys.path)
-    sys.path.insert(0, str(site_packages))
-    try:
-        for module_name in list(sys.modules):
-            if module_name == "lfx_custom_providers" or module_name.startswith(
-                "lfx_custom_providers."
-            ):
-                del sys.modules[module_name]
-
-        names = register_custom_providers_at_startup()
-        assert len(names) == 1
-        validator = provider_registry.validator_for(names[0])
-        assert validator is not None
-        assert callable(validator)
-    finally:
-        sys.path[:] = previous_path
+    names = register_custom_providers_at_startup()
+    assert len(names) == 1
+    validator = provider_registry.validator_for(names[0])
+    assert validator is not None
+    assert callable(validator)
 
 
 def test_register_raises_when_load_fails(tmp_path, monkeypatch):

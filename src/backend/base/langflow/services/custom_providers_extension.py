@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import logging
+import shutil
 import site
 import sys
 import tempfile
@@ -33,6 +34,7 @@ CUSTOM_PROVIDERS_DISTRIBUTION = "lfx-custom-providers"
 CUSTOM_PROVIDERS_EXTENSION_ID = "lfx-custom-providers"
 _PACKAGE_DIR = "lfx_custom_providers"
 _WHEEL_EXTRACT_ROOT: Path | None = None
+_RUNTIME_SITE_ROOT = Path.home() / ".langflow" / "custom-providers" / "runtime" / "site"
 
 # Vendored extension tree shipped with the Aphelion fork (dev images / monorepo checkouts).
 _FORK_VENDORED_CUSTOM_PROVIDERS = (
@@ -178,6 +180,58 @@ def _manifest_paths_from_built_wheel() -> list[Path]:
     return [root / "extension.json"]
 
 
+def _runtime_package_dir() -> Path:
+    return _RUNTIME_SITE_ROOT / _PACKAGE_DIR
+
+
+def _materialize_custom_providers_runtime(service: ManagerService) -> bool:
+    """Sync registry-generated manifests into a runtime package on ``sys.path``."""
+    from lfx_custom_providers.manifest import write_generated
+    from lfx_custom_providers.packaging import version_for
+    from lfx_custom_providers.registry import Registry, RegistryError
+
+    try:
+        registry = Registry.load(service.registry_path)
+    except (RegistryError, OSError, TypeError, ValueError):
+        return False
+    if not registry.providers:
+        return False
+
+    if not _copy_custom_provider_sources(_runtime_package_dir()):
+        return False
+
+    try:
+        write_generated(_runtime_package_dir(), registry.providers, version=version_for(registry))
+    except RegistryError:
+        return False
+
+    site_root = str(_RUNTIME_SITE_ROOT)
+    if site_root not in sys.path:
+        sys.path.insert(0, site_root)
+    _reload_custom_providers_modules()
+    return True
+
+
+def _copy_custom_provider_sources(destination: Path) -> bool:
+    source_root = resolve_custom_providers_build_source_root()
+    if source_root is not None:
+        shutil.copytree(
+            source_root / "src" / _PACKAGE_DIR,
+            destination,
+            dirs_exist_ok=True,
+        )
+        return True
+    try:
+        import lfx_custom_providers
+    except ImportError:
+        return False
+    installed = Path(lfx_custom_providers.__file__).resolve().parent
+    if not installed.is_dir():
+        return False
+    shutil.copytree(installed, destination, dirs_exist_ok=True)
+    return True
+
+
 def discover_custom_providers_extension_json_paths() -> list[Path]:
     """Collect every usable ``extension.json`` for the custom-providers package."""
     merged: list[Path] = []
@@ -201,6 +255,10 @@ def discover_custom_providers_extension_json_paths() -> list[Path]:
 
 def resolve_custom_providers_extension_root() -> Path:
     """Return the package directory that contains a built ``extension.json``."""
+    runtime_manifest = _runtime_package_dir() / "extension.json"
+    if runtime_manifest.is_file():
+        return runtime_manifest.parent
+
     manifests = discover_custom_providers_extension_json_paths()
     winning = select_winning_extension_manifest(manifests)
     extension_json = resolved_extension_json(winning) if winning is not None else None
@@ -276,11 +334,13 @@ def _ensure_custom_providers_wheel_installed_at_startup() -> None:
         if preview.get("provider_count", 0) == 0:
             return
 
+        if not _materialize_custom_providers_runtime(service):
+            logger.warning("Could not materialize custom providers runtime package from the saved registry.")
+
         source_root = resolve_custom_providers_build_source_root()
         if source_root is None:
-            logger.warning(
-                "Custom providers wheel source tree is unavailable; "
-                "will reuse an existing wheel in %s if present.",
+            logger.debug(
+                "Custom providers wheel source tree is unavailable; will reuse an existing wheel in %s if present.",
                 service.outdir,
             )
 
@@ -296,9 +356,7 @@ def _ensure_custom_providers_wheel_installed_at_startup() -> None:
             )
             wheel = _newest_built_wheel(service)
             if wheel is None:
-                logger.warning(
-                    "No custom providers wheel is available to install after build failure."
-                )
+                logger.warning("No custom providers wheel is available to install after build failure.")
                 return
 
         installed = service.install_wheel(wheel, python=Path(sys.executable))
@@ -311,9 +369,7 @@ def _ensure_custom_providers_wheel_installed_at_startup() -> None:
         _invalidate_wheel_extract_cache()
         _reload_custom_providers_modules()
     except Exception:
-        logger.exception(
-            "Custom providers startup wheel build or install failed; Langflow will continue."
-        )
+        logger.exception("Custom providers startup wheel build or install failed; Langflow will continue.")
 
 
 def register_custom_providers_at_startup() -> list[str]:
