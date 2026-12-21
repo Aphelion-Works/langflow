@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { hasGlobalVariableValue } from "@/constants/dbProviderConstants";
 import {
   PROVIDER_VARIABLE_MAPPING,
   ProviderVariable,
@@ -362,8 +363,7 @@ export const useProviderConfiguration = ({
   // Helper to check if a variable is already configured
   const isVariableConfigured = useCallback(
     (variableKey: string): boolean => {
-      const variable = globalVariables.find((v) => v.name === variableKey);
-      return Boolean(variable && variable.has_value !== false);
+      return hasGlobalVariableValue(globalVariables, variableKey);
     },
     [globalVariables],
   );
