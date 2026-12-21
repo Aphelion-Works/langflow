@@ -29,9 +29,10 @@ Each provider selects **OpenAI-compatible** (`/chat/completions`, default) or
 stored protocol remain OpenAI-compatible.
 
 The API base URL is saved on the Custom model providers screen and emitted as
-`metadata.base_url` in the built extension. **Settings → Model providers** then
-only asks for credentials (same pattern as fixed-endpoint core providers); the
-base URL field is not shown there. Live discovery uses that saved URL; failures
+`metadata.base_url` in the built extension. **Settings → Model providers** shows
+only the **API key** field for each custom provider (no base URL, no enablement
+dropdown). Fixed-URL custom providers can appear configured before a secret is
+stored; `api_key_required` stays false so env fallbacks still work. Live discovery uses that saved URL; failures
 surface as `discovery_error` on the provider row in the Model providers UI.
 
 The `LlamaCpp` provider icon is registered in `lazyIconImports.ts` for the model
