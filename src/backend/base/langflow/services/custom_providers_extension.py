@@ -10,6 +10,7 @@ import tempfile
 import zipfile
 from importlib import metadata as importlib_metadata
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from fastapi import HTTPException, status
 from lfx.extension._manifest_pick import (
@@ -25,10 +26,50 @@ from lfx.extension.loader._plugins import (
 
 logger = logging.getLogger(__name__)
 
+if TYPE_CHECKING:
+    from lfx_custom_providers.manager_service import ManagerService
+
 CUSTOM_PROVIDERS_DISTRIBUTION = "lfx-custom-providers"
 CUSTOM_PROVIDERS_EXTENSION_ID = "lfx-custom-providers"
 _PACKAGE_DIR = "lfx_custom_providers"
 _WHEEL_EXTRACT_ROOT: Path | None = None
+
+# Vendored extension tree shipped with the Aphelion fork (dev images / monorepo checkouts).
+_FORK_VENDORED_CUSTOM_PROVIDERS = (
+    Path(__file__).resolve().parents[4] / "aphelion" / "extensions" / "lfx-custom-providers"
+)
+
+
+def resolve_custom_providers_build_source_root() -> Path | None:
+    """Return a project tree that contains ``pyproject.toml`` for wheel staging."""
+    fork_root = _FORK_VENDORED_CUSTOM_PROVIDERS
+    if (fork_root / "pyproject.toml").is_file() and (fork_root / "src" / "lfx_custom_providers").is_dir():
+        return fork_root
+    try:
+        from lfx_custom_providers.packaging import package_root
+
+        root = package_root()
+        if (root / "pyproject.toml").is_file() and (root / "src" / "lfx_custom_providers").is_dir():
+            return root
+    except ImportError:
+        return None
+    return None
+
+
+def _invalidate_wheel_extract_cache() -> None:
+    global _WHEEL_EXTRACT_ROOT  # noqa: PLW0603 - allow refresh after a new wheel is built
+    _WHEEL_EXTRACT_ROOT = None
+
+
+def _reload_custom_providers_modules() -> None:
+    import importlib
+
+    root_name = _PACKAGE_DIR
+    for name in list(sys.modules):
+        if name == root_name or name.startswith(f"{root_name}."):
+            del sys.modules[name]
+    with contextlib.suppress(ImportError):
+        importlib.import_module(f"{root_name}.generated.hooks")
 
 
 def _search_roots() -> list[Path]:
@@ -84,13 +125,19 @@ def _manifest_paths_from_metadata() -> list[Path]:
     return manifests
 
 
-def _newest_built_wheel() -> Path | None:
+def _startup_manager_service() -> ManagerService | None:
     try:
         from lfx_custom_providers.manager_service import ManagerService
     except ImportError:
         return None
-    service = ManagerService()
-    wheels = [path for path in service.outdir.glob("lfx_custom_providers-*.whl") if path.is_file()]
+    return ManagerService(source_root=resolve_custom_providers_build_source_root())
+
+
+def _newest_built_wheel(service: ManagerService | None = None) -> Path | None:
+    manager = service or _startup_manager_service()
+    if manager is None:
+        return None
+    wheels = [path for path in manager.outdir.glob("lfx_custom_providers-*.whl") if path.is_file()]
     if not wheels:
         return None
     return max(wheels, key=lambda path: path.stat().st_mtime)
@@ -214,42 +261,65 @@ def register_custom_providers_extension(*, require_providers: bool = True) -> li
 
 def _ensure_custom_providers_wheel_installed_at_startup() -> None:
     """Build and install the registry wheel so generated validator hooks exist."""
+    service = _startup_manager_service()
+    if service is None:
+        return
+
     try:
-        from lfx_custom_providers.manager_service import ManagerService
-    except ImportError:
-        return
+        preview = service.build_preview()
+        if not preview.get("ok"):
+            logger.debug(
+                "Custom providers registry unavailable at startup: %s",
+                preview.get("message", preview),
+            )
+            return
+        if preview.get("provider_count", 0) == 0:
+            return
 
-    service = ManagerService()
-    preview = service.build_preview()
-    if not preview.get("ok"):
-        logger.debug(
-            "Custom providers registry unavailable at startup: %s",
-            preview.get("message", preview),
-        )
-        return
-    if preview.get("provider_count", 0) == 0:
-        return
+        source_root = resolve_custom_providers_build_source_root()
+        if source_root is None:
+            logger.warning(
+                "Custom providers wheel source tree is unavailable; "
+                "will reuse an existing wheel in %s if present.",
+                service.outdir,
+            )
 
-    built = service.apply_build()
-    if not built.get("ok"):
-        logger.warning(
-            "Custom providers startup wheel build failed: %s",
-            built.get("message", built),
-        )
-        return
+        built = service.apply_build()
+        wheel: Path | None
+        if built.get("ok"):
+            wheel = Path(built["wheel"])
+            _invalidate_wheel_extract_cache()
+        else:
+            logger.warning(
+                "Custom providers startup wheel build failed: %s",
+                built.get("error") or built.get("message") or built,
+            )
+            wheel = _newest_built_wheel(service)
+            if wheel is None:
+                logger.warning(
+                    "No custom providers wheel is available to install after build failure."
+                )
+                return
 
-    wheel = Path(built["wheel"])
-    installed = service.install_wheel(wheel, python=Path(sys.executable))
-    if not installed.get("ok"):
-        logger.warning(
-            "Custom providers startup wheel install failed: %s",
-            installed.get("message", installed),
+        installed = service.install_wheel(wheel, python=Path(sys.executable))
+        if not installed.get("ok"):
+            logger.warning(
+                "Custom providers startup wheel install failed: %s",
+                installed.get("message", installed),
+            )
+            return
+        _invalidate_wheel_extract_cache()
+        _reload_custom_providers_modules()
+    except Exception:
+        logger.exception(
+            "Custom providers startup wheel build or install failed; Langflow will continue."
         )
 
 
 def register_custom_providers_at_startup() -> list[str]:
     """Build/install the registry wheel when needed, then register providers."""
-    _ensure_custom_providers_wheel_installed_at_startup()
+    with contextlib.suppress(Exception):
+        _ensure_custom_providers_wheel_installed_at_startup()
     try:
         names = register_custom_providers_extension(require_providers=False)
     except HTTPException as exc:

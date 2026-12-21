@@ -29,7 +29,13 @@ _IGNORE = shutil.ignore_patterns(
 
 def package_root() -> Path:
     """Return the ``lfx-custom-providers`` project directory."""
-    return Path(__file__).resolve().parents[2]
+    here = Path(__file__).resolve().parent
+    for candidate in (here, *here.parents):
+        if (candidate / "pyproject.toml").is_file() and (
+            candidate / "src" / "lfx_custom_providers"
+        ).is_dir():
+            return candidate
+    return here.parents[2]
 
 
 def content_hash(registry: Registry) -> str:
