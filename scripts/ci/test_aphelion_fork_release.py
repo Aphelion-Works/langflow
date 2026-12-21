@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 from scripts.ci import aphelion_fork_release as release
 
 
@@ -42,6 +44,17 @@ def test_fork_only_commit_bumps_rev_on_same_upstream():
     )
     assert decision.action == "create"
     assert decision.tag == "1.13.5-rev.2"
+
+
+def test_initial_release_aphelion_deps_exclude_parked_agent_skills():
+    pyproject = Path(__file__).resolve().parents[2] / "pyproject.toml"
+    text = pyproject.read_text(encoding="utf-8")
+    start = text.index("# aphelion-extensions:deps-start")
+    end = text.index("# aphelion-extensions:deps-end")
+    block = text[start:end]
+    assert "lfx-llamacpp" in block
+    assert "lfx-custom-providers" in block
+    assert "lfx-agent-skills" not in block
 
 
 def test_skips_when_pyproject_behind_upstream():

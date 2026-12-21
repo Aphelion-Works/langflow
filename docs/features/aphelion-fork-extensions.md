@@ -2,9 +2,11 @@
 
 ## Extension packages in the fork install
 
-Aphelion extension wheels are default dependencies of this fork. Sources are
-vendored under `src/aphelion/extensions/` so they resolve against workspace
-`lfx` like other bundles.
+Default fork install dependencies (between `aphelion-extensions:deps-start` and
+`aphelion-extensions:deps-end` in `pyproject.toml`) ship **llama.cpp** and
+**custom providers** for the initial release. Other extension sources may be
+vendored under `src/aphelion/extensions/` without being installed by default (for
+example **GitHub Agent Skills**, parked until a later release).
 
 - **`aphelion-extensions:deps-start` … `aphelion-extensions:deps-end`** — version
   ranges on the `langflow` package.

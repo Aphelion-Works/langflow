@@ -60,7 +60,6 @@ dependencies = [
     "langflow-aphelion-extension-bridge==0.1.0",
     "lfx-llamacpp>=0.1.0,<1.0.0",
     "lfx-custom-providers>=0.1.0,<1.0.0",
-    "lfx-agent-skills>=0.1.0,<1.0.0",
     # aphelion-extensions:deps-end
 ]
 
@@ -163,7 +162,6 @@ lfx-whatsapp = { workspace = true }
 langflow-aphelion-extension-bridge = { workspace = true }
 lfx-llamacpp = { workspace = true }
 lfx-custom-providers = { workspace = true }
-lfx-agent-skills = { workspace = true }
 # aphelion-extensions:sources-end
 torch = { index = "pytorch-cpu" }
 torchvision = { index = "pytorch-cpu" }

@@ -13,16 +13,6 @@
   },
   "bundles": [
     {
-      "distribution": "lfx-agent-skills",
-      "extras": [],
-      "providers": [
-        "lfx-agent-skills"
-      ],
-      "requested": ">=0.1.0,<1.0.0",
-      "requirement": "lfx-agent-skills==0.1.0",
-      "resolved_version": "0.1.0"
-    },
-    {
       "distribution": "lfx-amazon",
       "extras": [],
       "providers": [
@@ -300,9 +290,8 @@
     "https://pypi.org/simple"
   ],
   "profile": "enterprise-hardened",
-  "profile_digest": "sha256:86047bb44afbf648",
+  "profile_digest": "sha256:cac1d898ce46e078",
   "providers": [
-    "lfx-agent-skills",
     "lfx-amazon",
     "lfx-anthropic",
     "lfx-azure",
