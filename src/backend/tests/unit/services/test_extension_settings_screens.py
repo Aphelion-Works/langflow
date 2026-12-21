@@ -15,7 +15,7 @@ def test_list_includes_aphelion_bridge_screen():
     screens = module.list_extension_settings_screens()
     ids = {screen.id for screen in screens}
     assert "custom-providers" in ids
-    assert "agent-backups" in ids
+    assert "agent-backups" not in ids
 
 
 def test_rejects_non_loopback_iframe_src():

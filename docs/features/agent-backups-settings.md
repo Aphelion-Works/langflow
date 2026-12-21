@@ -1,12 +1,13 @@
-# Agent backups settings (extension UI)
+# Agent backups (per-project UI)
 
-`lfx-agent-backups` (langflow-extensions PR #10) registers a native settings
-screen at `/settings/ext/agent-backups`. The fork vendors the Python package under
-`src/aphelion/extensions/lfx-agent-backups/` and wires:
+`lfx-agent-backups` (langflow-extensions PR #10) exposes a project-scoped FastAPI
+router only — no `langflow.extension_settings_screens` entry point.
 
-- `langflow.extension_settings_screens` entry point (`screens.collect_screens`)
-- `lfx_agent_backups.api` router mounted on `langflow.api.v1.extensions`
-- React page and `use-agent-backups` query hooks (from the extension contrib UI)
+The fork mounts `lfx_agent_backups.api` on `langflow.api.v1.extensions` and shows
+`ProjectAgentBackupPanel` on the project flows home (`/folder/{folderId}`), directly
+under the flows header and beside the same export context as the project ZIP download.
 
-Sync and restore call the same export path as the CLI; the Langflow server process
-needs `LANGFLOW_API_KEY` for HTTP export.
+API base: `/api/v1/extensions/projects/{project_id}/agent-backups`.
+
+Sync and restore export flows in that project only. The Langflow server needs
+`LANGFLOW_API_KEY` for HTTP export.

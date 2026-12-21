@@ -4,6 +4,7 @@ import { useLocation, useParams } from "react-router-dom";
 import PaginatorComponent from "@/components/common/paginatorComponent";
 import CardsWrapComponent from "@/components/core/cardsWrapComponent";
 import { useStartNewFlow } from "@/components/core/flowBuilderWelcome/hooks/use-start-new-flow";
+import ProjectAgentBackupPanel from "@/components/extensions/ProjectAgentBackupPanel";
 import { PermissionsProvider } from "@/contexts/permissionsContext";
 import { useGetFolderQuery } from "@/controllers/API/queries/folders/use-get-folder";
 import { CustomBanner } from "@/customization/components/custom-banner";
@@ -289,6 +290,9 @@ const HomePage = ({ type }: { type: "flows" | "components" | "mcp" }) => {
                     isEmptyFolder={isEmptyFolder === true}
                     selectedFlows={selectedFlows}
                   />
+                  {flowType === "flows" && currentFolderId ? (
+                    <ProjectAgentBackupPanel projectId={currentFolderId} />
+                  ) : null}
                   {isEmptyFolder === true ? (
                     <EmptyFolder
                       setOpenModal={setNewProjectModal}
