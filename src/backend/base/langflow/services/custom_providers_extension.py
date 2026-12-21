@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import site
 import sys
@@ -31,10 +32,7 @@ _WHEEL_EXTRACT_ROOT: Path | None = None
 
 
 def _search_roots() -> list[Path]:
-    roots: list[Path] = []
-    for entry in sys.path:
-        if entry:
-            roots.append(Path(entry))
+    roots: list[Path] = [Path(entry) for entry in sys.path if entry]
     with contextlib.suppress(AttributeError, TypeError):
         roots.extend(Path(path) for path in site.getsitepackages())
     user_site = None
@@ -66,11 +64,7 @@ def _manifest_paths_on_sys_path() -> list[Path]:
             manifests.append(direct)
             continue
         if root.name == "site-packages":
-            manifests.extend(
-                path
-                for path in root.glob(f"{_PACKAGE_DIR}/extension.json")
-                if path.is_file()
-            )
+            manifests.extend(path for path in root.glob(f"{_PACKAGE_DIR}/extension.json") if path.is_file())
     return manifests
 
 
@@ -96,11 +90,7 @@ def _newest_built_wheel() -> Path | None:
     except ImportError:
         return None
     service = ManagerService()
-    wheels = [
-        path
-        for path in service.outdir.glob("lfx_custom_providers-*.whl")
-        if path.is_file()
-    ]
+    wheels = [path for path in service.outdir.glob("lfx_custom_providers-*.whl") if path.is_file()]
     if not wheels:
         return None
     return max(wheels, key=lambda path: path.stat().st_mtime)
@@ -113,11 +103,7 @@ def _extract_wheel_extension_root(wheel: Path) -> Path | None:
     prefix = f"{_PACKAGE_DIR}/"
     try:
         with zipfile.ZipFile(wheel) as archive:
-            members = [
-                name
-                for name in archive.namelist()
-                if name.startswith(prefix) and not name.endswith("/")
-            ]
+            members = [name for name in archive.namelist() if name.startswith(prefix) and not name.endswith("/")]
             if not any(name.endswith("extension.json") for name in members):
                 return None
             destination = Path(tempfile.mkdtemp(prefix="lfx-custom-providers-"))

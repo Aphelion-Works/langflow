@@ -58,9 +58,7 @@ def _clear_provider_registry():
     provider_registry.clear()
 
 
-def test_discover_finds_extension_json_on_sys_path_when_metadata_empty(
-    tmp_path, monkeypatch
-):
+def test_discover_finds_extension_json_on_sys_path_when_metadata_empty(tmp_path, monkeypatch):
     site_pkg = tmp_path / "site-packages" / "lfx_custom_providers" / "extension.json"
     site_pkg.parent.mkdir(parents=True)
     site_pkg.write_text("{}", encoding="utf-8")
