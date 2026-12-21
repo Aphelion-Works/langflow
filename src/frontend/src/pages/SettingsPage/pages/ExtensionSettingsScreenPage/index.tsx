@@ -7,6 +7,7 @@ import {
   useGetExtensionSettingsScreens,
 } from "@/controllers/API/queries/extensions/use-get-extension-settings-screens";
 import SettingsPageHeader from "@/pages/SettingsPage/components/SettingsPageHeader";
+import AgentBackupsSettingsPage from "@/pages/SettingsPage/pages/AgentBackupsSettingsPage";
 import CustomProvidersSettingsPage from "@/pages/SettingsPage/pages/CustomProvidersSettingsPage";
 
 function ExtensionSettingsPanel({
@@ -82,6 +83,10 @@ export default function ExtensionSettingsScreenPage(): JSX.Element {
 
   if (screenId === "custom-providers" && !isLoading && screen) {
     return <CustomProvidersSettingsPage />;
+  }
+
+  if (screenId === "agent-backups" && !isLoading && screen) {
+    return <AgentBackupsSettingsPage />;
   }
 
   if (isLoading) {

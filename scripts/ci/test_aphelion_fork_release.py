@@ -54,6 +54,7 @@ def test_initial_release_aphelion_deps_exclude_parked_agent_skills():
     block = text[start:end]
     assert "lfx-llamacpp" in block
     assert "lfx-custom-providers" in block
+    assert "lfx-agent-backups" in block
     assert "lfx-agent-skills" not in block
 
 

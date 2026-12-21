@@ -31,6 +31,7 @@ members = [
     "langflow-sdk",
     "langflow-stepflow",
     "lfx",
+    "lfx-agent-backups",
     "lfx-agent-skills",
     "lfx-amazon",
     "lfx-anthropic",
@@ -7088,6 +7089,7 @@ source = { editable = "." }
 dependencies = [
     { name = "langflow-aphelion-extension-bridge" },
     { name = "langflow-base" },
+    { name = "lfx-agent-backups" },
     { name = "lfx-amazon" },
     { name = "lfx-anthropic" },
     { name = "lfx-azure" },
@@ -7232,6 +7234,7 @@ requires-dist = [
     { name = "langflow-base", extras = ["pgvector"], marker = "extra == 'pgvector'", editable = "src/backend/base" },
     { name = "langflow-base", extras = ["postgresql"], marker = "extra == 'postgresql'", editable = "src/backend/base" },
     { name = "langflow-base", extras = ["sandbox"], marker = "extra == 'sandbox'", editable = "src/backend/base" },
+    { name = "lfx-agent-backups", editable = "src/aphelion/extensions/lfx-agent-backups" },
     { name = "lfx-amazon", editable = "src/bundles/amazon" },
     { name = "lfx-anthropic", editable = "src/bundles/anthropic" },
     { name = "lfx-arxiv", marker = "extra == 'bundles'", editable = "src/bundles/arxiv" },
@@ -8593,6 +8596,21 @@ integration = [
     { name = "langchain-qdrant", specifier = ">=1.1.0" },
     { name = "langchain-weaviate", specifier = ">=0.0.6" },
     { name = "lxml", specifier = ">=5.0.0" },
+]
+
+[[package]]
+name = "lfx-agent-backups"
+version = "0.1.0"
+source = { editable = "src/aphelion/extensions/lfx-agent-backups" }
+dependencies = [
+    { name = "fastapi" },
+    { name = "langflow-sdk" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "fastapi", specifier = ">=0.115.0,<1" },
+    { name = "langflow-sdk", editable = "src/sdk" },
 ]
 
 [[package]]
