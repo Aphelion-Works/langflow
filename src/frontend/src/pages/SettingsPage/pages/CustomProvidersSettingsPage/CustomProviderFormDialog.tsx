@@ -10,18 +10,32 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { CustomProvider } from "@/controllers/API/queries/extensions/use-custom-providers";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import type {
+  CustomProvider,
+  CustomProviderProtocol,
+} from "@/controllers/API/queries/extensions/use-custom-providers";
 
 export type CustomProviderFormValues = {
   display_name: string;
   base_url: string;
   auth_header_name: string;
+  protocol: CustomProviderProtocol;
 };
+
+const DEFAULT_PROTOCOL: CustomProviderProtocol = "openai_compatible";
 
 const emptyForm: CustomProviderFormValues = {
   display_name: "",
   base_url: "",
   auth_header_name: "",
+  protocol: DEFAULT_PROTOCOL,
 };
 
 export default function CustomProviderFormDialog({
@@ -49,6 +63,7 @@ export default function CustomProviderFormDialog({
         display_name: initial.display_name,
         base_url: initial.base_url ?? "",
         auth_header_name: initial.auth_header_name ?? "",
+        protocol: initial.protocol ?? DEFAULT_PROTOCOL,
       });
     } else {
       setForm(emptyForm);
@@ -81,6 +96,35 @@ export default function CustomProviderFormDialog({
                 }))
               }
             />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="custom-provider-protocol">
+              {t("settings.customProviders.protocol")}
+            </Label>
+            <Select
+              value={form.protocol}
+              onValueChange={(value: CustomProviderProtocol) =>
+                setForm((prev) => ({ ...prev, protocol: value }))
+              }
+            >
+              <SelectTrigger
+                data-testid="custom-provider-protocol"
+                id="custom-provider-protocol"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="openai_compatible">
+                  {t("settings.customProviders.protocolOpenAI")}
+                </SelectItem>
+                <SelectItem value="claude_compatible">
+                  {t("settings.customProviders.protocolClaude")}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-sm text-muted-foreground">
+              {t("settings.customProviders.protocolHint")}
+            </p>
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="custom-provider-base-url">

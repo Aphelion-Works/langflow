@@ -65,65 +65,29 @@ def build_wheel(
     write_generated(package_dir, registry.providers, version=version)
     _rewrite_version(stage / "pyproject.toml", version)
     _preserve_previous_wheel(outdir)
-    _run_wheel_build(stage, outdir)
-    shutil.rmtree(stage, ignore_errors=True)
-    wheels = sorted(outdir.glob("lfx_custom_providers-*.whl"))
-    if not wheels:
-        raise RegistryError("Wheel build finished without a wheel.")
-    return wheels[-1]
-
-
-def _run_wheel_build(stage: Path, outdir: Path) -> None:
-    """Build a wheel with the hatchling installed in the current interpreter."""
-    hatch = subprocess.run(  # nosec B603
-        [sys.executable, "-m", "hatchling", "build", "-t", "wheel"],
+    completed = subprocess.run(  # nosec B603
+        [
+            sys.executable,
+            "-m",
+            "build",
+            "--wheel",
+            "--no-isolation",
+            "--outdir",
+            str(outdir),
+        ],
         cwd=stage,
         check=False,
         capture_output=True,
         text=True,
     )
-    if hatch.returncode == 0:
-        _collect_built_wheel(stage, outdir)
-        return
-
-    combined = f"{hatch.stderr or ''}{hatch.stdout or ''}"
-    missing_hatchling = (
-        "No module named 'hatchling" in combined or "No module named hatchling" in combined
-    )
-    if missing_hatchling:
-        build_cmd = [
-            sys.executable,
-            "-m",
-            "build",
-            "--wheel",
-            "--outdir",
-            str(outdir),
-        ]
-        completed = subprocess.run(  # nosec B603
-            build_cmd,
-            cwd=stage,
-            check=False,
-            capture_output=True,
-            text=True,
-        )
-        if completed.returncode == 0:
-            return
-        combined = f"{completed.stderr or ''}{completed.stdout or ''}"
-
-    detail = combined.strip()
-    raise RegistryError(f"Wheel build failed. {detail}")
-
-
-def _collect_built_wheel(stage: Path, outdir: Path) -> None:
-    stage_dist = stage / "dist"
-    wheels = sorted(stage_dist.glob("lfx_custom_providers-*.whl"))
+    shutil.rmtree(stage, ignore_errors=True)
+    if completed.returncode != 0:
+        detail = (completed.stderr or completed.stdout).strip()
+        raise RegistryError(f"Wheel build failed. {detail}")
+    wheels = sorted(outdir.glob("lfx_custom_providers-*.whl"))
     if not wheels:
         raise RegistryError("Wheel build finished without a wheel.")
-    outdir.mkdir(parents=True, exist_ok=True)
-    target = outdir / wheels[-1].name
-    if target.exists():
-        target.unlink()
-    shutil.move(str(wheels[-1]), target)
+    return wheels[-1]
 
 
 def install_command(python: Path, wheel: Path) -> list[str]:

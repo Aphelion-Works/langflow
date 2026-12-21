@@ -6,6 +6,10 @@ import { api } from "../../api";
 import { getURL } from "../../helpers/constants";
 import { UseRequestProcessor } from "../../services/request-processor";
 
+export type CustomProviderProtocol =
+  | "openai_compatible"
+  | "claude_compatible";
+
 export interface CustomProvider {
   id: string;
   canonical_name: string;
@@ -15,6 +19,7 @@ export interface CustomProvider {
   api_key_variable: string;
   base_url?: string | null;
   auth_header_name?: string | null;
+  protocol?: CustomProviderProtocol | null;
   capabilities: {
     chat: boolean;
     tool_calling: boolean;
@@ -51,6 +56,7 @@ export type CustomProviderCreatePayload = {
   display_name: string;
   base_url?: string | null;
   auth_header_name?: string | null;
+  protocol?: CustomProviderProtocol | null;
 };
 
 export type CustomProviderUpdatePayload = {
@@ -58,6 +64,7 @@ export type CustomProviderUpdatePayload = {
   display_name?: string;
   base_url?: string | null;
   auth_header_name?: string | null;
+  protocol?: CustomProviderProtocol | null;
 };
 
 export const useCreateCustomProvider: useMutationFunctionType<

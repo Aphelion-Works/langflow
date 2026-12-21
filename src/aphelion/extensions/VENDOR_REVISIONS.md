@@ -7,7 +7,7 @@ Packages under this directory are copied from
 | Package | Upstream git `rev` | PR |
 | --- | --- | --- |
 | `lfx-llamacpp` | `4ee55ede8fb1d2fd25447d52dd2d0d6352ddca88` | #5 |
-| `lfx-custom-providers` | `cd6850492f8f20356cd3797188e887e538805247` | #7 |
+| `lfx-custom-providers` | `5810f04327812fd59573794bd7315745d5f2acf8` | #7 |
 | `lfx-agent-skills` | `adf015f6de26701bb27e101f14c9d17d874e5aae` | #2 |
 
 **To bump an extension update:** refresh the matching package directory from the

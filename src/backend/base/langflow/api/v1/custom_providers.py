@@ -25,6 +25,7 @@ class CustomProviderPublic(BaseModel):
     api_key_variable: str
     base_url: str | None = None
     auth_header_name: str | None = None
+    protocol: str = "openai_compatible"
     capabilities: dict[str, bool]
 
 
@@ -39,12 +40,14 @@ class CustomProviderCreateBody(BaseModel):
     display_name: str = Field(min_length=1)
     base_url: str | None = None
     auth_header_name: str | None = None
+    protocol: str | None = None
 
 
 class CustomProviderUpdateBody(BaseModel):
     display_name: str | None = Field(default=None, min_length=1)
     base_url: str | None = None
     auth_header_name: str | None = None
+    protocol: str | None = None
 
 
 def _manager_service():
@@ -74,7 +77,9 @@ def _http_error(result: dict[str, Any]) -> HTTPException:
 
 
 def _provider_model(raw: dict[str, Any]) -> CustomProviderPublic:
-    return CustomProviderPublic.model_validate(raw)
+    payload = dict(raw)
+    payload.setdefault("protocol", "openai_compatible")
+    return CustomProviderPublic.model_validate(payload)
 
 
 @router.get("/custom-providers", response_model=CustomProviderListResponse)
@@ -118,6 +123,7 @@ async def create_custom_provider(
             body.display_name,
             base_url=body.base_url,
             auth_header_name=body.auth_header_name,
+            protocol=body.protocol,
         )
         if not result.get("ok"):
             raise _http_error(result)
@@ -150,6 +156,10 @@ async def update_custom_provider(
                 raise _http_error(result)
         if "auth_header_name" in updates:
             result = service.update_auth_header(provider_id, updates.get("auth_header_name"))
+            if not result.get("ok"):
+                raise _http_error(result)
+        if "protocol" in updates:
+            result = service.update_protocol(provider_id, updates.get("protocol"))
             if not result.get("ok"):
                 raise _http_error(result)
         listing = service.list_providers(include_endpoints=True)

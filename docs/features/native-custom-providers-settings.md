@@ -22,6 +22,10 @@ After a successful save, Langflow calls `load_extension()` on the installed
 Discovery prefers a wheel under `site-packages` with a generated `extension.json`
 over an editable workspace checkout that has no manifest.
 
+Each provider selects **OpenAI-compatible** (`/chat/completions`, default) or
+**Claude-compatible** (`/messages` with `anthropic-version`). Providers without a
+stored protocol remain OpenAI-compatible.
+
 The `LlamaCpp` provider icon is registered in `lazyIconImports.ts` for the model
 provider picker (llama.cpp extension).
 

@@ -66,6 +66,7 @@ export default function CustomProvidersSettingsPage(): JSX.Element {
       display_name: values.display_name.trim(),
       base_url: values.base_url.trim() || null,
       auth_header_name: values.auth_header_name.trim() || null,
+      protocol: values.protocol,
     };
     const onError = (error: unknown) => {
       setErrorData({
@@ -187,6 +188,14 @@ export default function CustomProvidersSettingsPage(): JSX.Element {
                     {t("settings.customProviders.metaLine", {
                       id: provider.id,
                       canonical: provider.canonical_name,
+                    })}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {t("settings.customProviders.protocolLine", {
+                      protocol:
+                        provider.protocol === "claude_compatible"
+                          ? t("settings.customProviders.protocolClaude")
+                          : t("settings.customProviders.protocolOpenAI"),
                     })}
                   </span>
                   {provider.base_url ? (
