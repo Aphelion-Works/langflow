@@ -7,6 +7,7 @@ import pytest
 from fastapi import HTTPException
 from langflow.services.custom_providers_extension import (
     CUSTOM_PROVIDERS_EXTENSION_ID,
+    _ensure_custom_providers_wheel_installed_at_startup,
     discover_custom_providers_extension_json_paths,
     register_custom_providers_at_startup,
     register_custom_providers_extension,
@@ -107,7 +108,34 @@ def test_register_custom_providers_extension_loads_providers(tmp_path, monkeypat
     assert provider_registry.is_registered("Acme LLM")
 
 
+def test_startup_ensure_builds_wheel_when_registry_has_providers(monkeypatch, tmp_path):
+    mock_service = MagicMock()
+    mock_service.build_preview.return_value = {"ok": True, "provider_count": 1}
+    wheel_path = tmp_path / "custom.whl"
+    wheel_path.write_text("", encoding="utf-8")
+    mock_service.apply_build.return_value = {"ok": True, "wheel": str(wheel_path)}
+    mock_service.install_wheel.return_value = {"ok": True}
+
+    def _service_factory():
+        return mock_service
+
+    monkeypatch.setattr(
+        "lfx_custom_providers.manager_service.ManagerService",
+        _service_factory,
+    )
+
+    _ensure_custom_providers_wheel_installed_at_startup()
+
+    mock_service.apply_build.assert_called_once()
+    mock_service.install_wheel.assert_called_once()
+
+
 def test_startup_registration_swallows_missing_manifest(monkeypatch):
+    monkeypatch.setattr(
+        "langflow.services.custom_providers_extension._ensure_custom_providers_wheel_installed_at_startup",
+        lambda: None,
+    )
+
     def _missing():
         raise HTTPException(status_code=503, detail="no manifest")
 

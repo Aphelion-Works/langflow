@@ -212,12 +212,58 @@ def register_custom_providers_extension(*, require_providers: bool = True) -> li
     return registered
 
 
-def register_custom_providers_at_startup() -> list[str]:
-    """Best-effort registration when an editable checkout shadows the wheel manifest."""
+def _ensure_custom_providers_wheel_installed_at_startup() -> None:
+    """Build and install the registry wheel so generated validator hooks exist."""
     try:
-        return register_custom_providers_extension(require_providers=False)
+        from lfx_custom_providers.manager_service import ManagerService
+    except ImportError:
+        return
+
+    service = ManagerService()
+    preview = service.build_preview()
+    if not preview.get("ok"):
+        logger.debug(
+            "Custom providers registry unavailable at startup: %s",
+            preview.get("message", preview),
+        )
+        return
+    if preview.get("provider_count", 0) == 0:
+        return
+
+    built = service.apply_build()
+    if not built.get("ok"):
+        logger.warning(
+            "Custom providers startup wheel build failed: %s",
+            built.get("message", built),
+        )
+        return
+
+    wheel = Path(built["wheel"])
+    installed = service.install_wheel(wheel, python=Path(sys.executable))
+    if not installed.get("ok"):
+        logger.warning(
+            "Custom providers startup wheel install failed: %s",
+            installed.get("message", installed),
+        )
+
+
+def register_custom_providers_at_startup() -> list[str]:
+    """Build/install the registry wheel when needed, then register providers."""
+    _ensure_custom_providers_wheel_installed_at_startup()
+    try:
+        names = register_custom_providers_extension(require_providers=False)
     except HTTPException as exc:
         if exc.status_code in {status.HTTP_503_SERVICE_UNAVAILABLE, status.HTTP_400_BAD_REQUEST}:
             logger.debug("Custom providers extension not loaded at startup: %s", exc.detail)
             return []
         raise
+
+    from lfx.base.models import provider_registry
+
+    for name in names:
+        if provider_registry.validator_for(name) is None:
+            logger.warning(
+                "Custom provider %r registered at startup without a validator callable",
+                name,
+            )
+    return names
