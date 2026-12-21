@@ -1348,6 +1348,53 @@ describe("useProviderConfiguration.handleSaveAllVariables", () => {
     expect(mockValidateMutateAsync).not.toHaveBeenCalled();
   });
 
+  it("allows validate-without-typing for optional custom provider credentials", async () => {
+    const customProviderName = "Acme Cloud";
+    mockProviderVariablesMapping[customProviderName] = [
+      {
+        variable_name: "Acme Cloud API Key",
+        variable_key: "ACME_CLOUD_API_KEY",
+        required: false,
+        is_secret: true,
+        is_list: false,
+        options: [],
+      },
+    ];
+    const customProvider: Provider = {
+      provider: customProviderName,
+      icon: "Key",
+      is_enabled: false,
+      is_configured: false,
+      live_discovery: true,
+      models: [{ model_name: "acme-chat" }],
+    };
+    mockModelProviders = [customProvider];
+    const { result } = renderHook(
+      ({ provider }: { provider: Provider }) =>
+        useProviderConfiguration({ selectedProvider: provider }),
+      { initialProps: { provider: customProvider } },
+    );
+
+    await waitFor(() => {
+      expect(result.current.requiresConfiguration).toBe(true);
+      expect(result.current.canSave).toBe(true);
+    });
+
+    await act(async () => {
+      await result.current.handleSaveAllVariables();
+    });
+
+    expect(mockValidateMutateAsync).toHaveBeenCalledTimes(1);
+    expect(mockValidateMutateAsync).toHaveBeenCalledWith({
+      provider: customProviderName,
+      variables: {},
+    });
+    expect(mockCreateMutateAsync).not.toHaveBeenCalled();
+    expect(mockUpdateMutateAsync).not.toHaveBeenCalled();
+    expect(mockInvalidateQueries).toHaveBeenCalled();
+    expect(mockSetSuccessData).toHaveBeenCalled();
+  });
+
   it("does not validate a replacement credential against an explicitly cleared URL", async () => {
     const { result } = renderConfiguredOpenAI();
     const replacementApiKey = "replacement-api-key"; // pragma: allowlist secret

@@ -368,12 +368,21 @@ export const useProviderConfiguration = ({
     [globalVariables],
   );
 
+  // Custom providers register an optional API key with live_discovery; the URL
+  // is fixed on Custom model providers, so Model providers should still show
+  // the credential form and allow Save without typing a key.
+  const isOptionalCredentialForm = useMemo(() => {
+    if (!trustedSelectedProvider?.live_discovery) return false;
+    if (providerVariables.length === 0) return false;
+    return providerVariables.every((variable) => !variable.required);
+  }, [trustedSelectedProvider, providerVariables]);
+
   // Check if provider requires configuration (has any required variable)
   const requiresConfiguration = useMemo(() => {
     if (!trustedSelectedProvider) return true;
-    // A provider requires configuration if it has any required variable
+    if (isOptionalCredentialForm) return true;
     return providerVariables.some((v) => v.required);
-  }, [trustedSelectedProvider, providerVariables]);
+  }, [trustedSelectedProvider, providerVariables, isOptionalCredentialForm]);
 
   // Check if all required variables are filled in the form currently
   const allRequiredFilled = useMemo(() => {
@@ -404,12 +413,19 @@ export const useProviderConfiguration = ({
 
   // Check if there are any new values or explicit optional-value clears to save
   const hasNewValuesToSave = useMemo(() => {
-    return providerVariables.some(
+    const hasDraftOrClear = providerVariables.some(
       (v) =>
         Boolean(variableValues[v.variable_key]?.trim()) ||
         isConfiguredOptionalVariableCleared(v),
     );
-  }, [providerVariables, variableValues, isConfiguredOptionalVariableCleared]);
+    if (hasDraftOrClear) return true;
+    return isOptionalCredentialForm;
+  }, [
+    providerVariables,
+    variableValues,
+    isConfiguredOptionalVariableCleared,
+    isOptionalCredentialForm,
+  ]);
 
   // Build the variables object for validation
   const getVariablesForValidation = useCallback((): Record<string, string> => {
@@ -575,7 +591,30 @@ export const useProviderConfiguration = ({
       variableKeysToReset.has(v.name),
     );
 
-    if (variablesToSave.length === 0 && variablesToReset.length === 0) return;
+    if (variablesToSave.length === 0 && variablesToReset.length === 0) {
+      if (!isOptionalCredentialForm) return;
+      const isValid = await validateCredentials();
+      if (!isValid || !canUseCurrentProviderPolicy(providerName)) return;
+      hasUserMadeChangesRef.current = true;
+      setIsFetchingAfterSave(true);
+      try {
+        await invalidateProviderQueries();
+        if (isCurrentConfigurationContext()) {
+          setVariableValues({});
+          setSuccessData({
+            title: t("modelProviders.configurationSaved", {
+              provider: providerName,
+            }),
+          });
+          void refreshAllModelInputs({ silent: true });
+        }
+      } finally {
+        if (isCurrentConfigurationContext()) {
+          setIsFetchingAfterSave(false);
+        }
+      }
+      return;
+    }
 
     // Reset-only saves do not introduce credentials to validate. When
     // another value is being saved, validate the effective post-clear config.
@@ -756,6 +795,7 @@ export const useProviderConfiguration = ({
     invalidateProviderQueries,
     refreshAllModelInputs,
     isCurrentConfigurationContext,
+    isOptionalCredentialForm,
   ]);
 
   // Activate providers that don't need API keys (e.g., Ollama)
