@@ -522,6 +522,12 @@ def get_lifespan(*, fix_migration=False, version=None, plugin_hooks=None):
             # Dev extensions load later via import_extension_components alongside
             # installed ones (shared BundleRegistry/palette/reload); nothing to wire here.
 
+            from langflow.services.custom_providers_extension import (
+                register_custom_providers_at_startup,
+            )
+
+            await asyncio.to_thread(register_custom_providers_at_startup)
+
             # Gate: cache component types. Workers inherit the cache via COW but still need a
             # local handle for create_or_update_starter_projects (master may have failed mid-way).
             if is_step_complete(PreloadStep.TYPES_CACHED):

@@ -3,11 +3,18 @@
 from __future__ import annotations
 
 import logging
+import site
+import sys
+import tempfile
+import zipfile
 from importlib import metadata as importlib_metadata
-from pathlib import Path  # noqa: TC003
+from pathlib import Path
 
 from fastapi import HTTPException, status
-from lfx.extension._manifest_pick import resolved_extension_json, select_winning_extension_manifest
+from lfx.extension._manifest_pick import (
+    resolved_extension_json,
+    select_winning_extension_manifest,
+)
 from lfx.extension.loader import load_extension
 from lfx.extension.loader._plugins import (
     _distribution_canonical_name,
@@ -19,10 +26,55 @@ logger = logging.getLogger(__name__)
 
 CUSTOM_PROVIDERS_DISTRIBUTION = "lfx-custom-providers"
 CUSTOM_PROVIDERS_EXTENSION_ID = "lfx-custom-providers"
+_PACKAGE_DIR = "lfx_custom_providers"
+_WHEEL_EXTRACT_ROOT: Path | None = None
 
 
-def resolve_custom_providers_extension_root() -> Path:
-    """Return the package directory that contains a built ``extension.json``."""
+def _search_roots() -> list[Path]:
+    roots: list[Path] = []
+    for entry in sys.path:
+        if entry:
+            roots.append(Path(entry))
+    with contextlib.suppress(AttributeError, TypeError):
+        roots.extend(Path(path) for path in site.getsitepackages())
+    user_site = None
+    with contextlib.suppress(AttributeError, TypeError):
+        user_site = site.getusersitepackages()
+    if user_site:
+        roots.append(Path(user_site))
+    unique: list[Path] = []
+    seen: set[str] = set()
+    for root in roots:
+        try:
+            key = str(root.resolve())
+        except OSError:
+            key = str(root)
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(root)
+    return unique
+
+
+def _manifest_paths_on_sys_path() -> list[Path]:
+    manifests: list[Path] = []
+    for root in _search_roots():
+        if not root.is_dir():
+            continue
+        direct = root / _PACKAGE_DIR / "extension.json"
+        if direct.is_file():
+            manifests.append(direct)
+            continue
+        if root.name == "site-packages":
+            manifests.extend(
+                path
+                for path in root.glob(f"{_PACKAGE_DIR}/extension.json")
+                if path.is_file()
+            )
+    return manifests
+
+
+def _manifest_paths_from_metadata() -> list[Path]:
     target = canonicalize_distribution(CUSTOM_PROVIDERS_DISTRIBUTION)
     manifests: list[Path] = []
     for dist in importlib_metadata.distributions():
@@ -30,9 +82,93 @@ def resolve_custom_providers_extension_root() -> Path:
         if canonical != target:
             continue
         manifest_path = _distribution_manifest_path(dist)
-        if manifest_path is not None:
-            manifests.append(manifest_path)
+        if manifest_path is None:
+            continue
+        extension_json = resolved_extension_json(manifest_path)
+        if extension_json is not None:
+            manifests.append(extension_json)
+    return manifests
 
+
+def _newest_built_wheel() -> Path | None:
+    try:
+        from lfx_custom_providers.manager_service import ManagerService
+    except ImportError:
+        return None
+    service = ManagerService()
+    wheels = [
+        path
+        for path in service.outdir.glob("lfx_custom_providers-*.whl")
+        if path.is_file()
+    ]
+    if not wheels:
+        return None
+    return max(wheels, key=lambda path: path.stat().st_mtime)
+
+
+def _extract_wheel_extension_root(wheel: Path) -> Path | None:
+    global _WHEEL_EXTRACT_ROOT  # noqa: PLW0603 - reuse one extraction per process
+    if _WHEEL_EXTRACT_ROOT is not None and (_WHEEL_EXTRACT_ROOT / "extension.json").is_file():
+        return _WHEEL_EXTRACT_ROOT
+    prefix = f"{_PACKAGE_DIR}/"
+    try:
+        with zipfile.ZipFile(wheel) as archive:
+            members = [
+                name
+                for name in archive.namelist()
+                if name.startswith(prefix) and not name.endswith("/")
+            ]
+            if not any(name.endswith("extension.json") for name in members):
+                return None
+            destination = Path(tempfile.mkdtemp(prefix="lfx-custom-providers-"))
+            for name in members:
+                target = destination / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(archive.read(name))
+            root = destination / _PACKAGE_DIR
+            if not (root / "extension.json").is_file():
+                return None
+            _WHEEL_EXTRACT_ROOT = root
+            return root
+    except (OSError, zipfile.BadZipFile) as exc:
+        logger.warning("Could not read custom providers wheel %s: %s", wheel, exc)
+        return None
+
+
+def _manifest_paths_from_built_wheel() -> list[Path]:
+    wheel = _newest_built_wheel()
+    if wheel is None:
+        return []
+    root = _extract_wheel_extension_root(wheel)
+    if root is None:
+        return []
+    return [root / "extension.json"]
+
+
+def discover_custom_providers_extension_json_paths() -> list[Path]:
+    """Collect every usable ``extension.json`` for the custom-providers package."""
+    merged: list[Path] = []
+    seen: set[str] = set()
+    for manifest in (
+        *_manifest_paths_from_metadata(),
+        *_manifest_paths_on_sys_path(),
+        *_manifest_paths_from_built_wheel(),
+    ):
+        try:
+            key = str(manifest.resolve())
+        except OSError:
+            key = str(manifest)
+        if key in seen:
+            continue
+        seen.add(key)
+        if manifest.is_file():
+            merged.append(manifest)
+    return merged
+
+
+def resolve_custom_providers_extension_root() -> Path:
+    """Return the package directory that contains a built ``extension.json``."""
+    manifests = discover_custom_providers_extension_json_paths()
     winning = select_winning_extension_manifest(manifests)
     extension_json = resolved_extension_json(winning) if winning is not None else None
     if extension_json is None:
@@ -40,8 +176,7 @@ def resolve_custom_providers_extension_root() -> Path:
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=(
                 "The lfx-custom-providers wheel is not installed with a generated "
-                "extension.json. Save custom providers again after removing any "
-                "editable checkout that shadows the wheel."
+                "extension.json. Save custom providers again to build and install the wheel."
             ),
         )
     return extension_json.parent
@@ -58,7 +193,7 @@ def _unregister_custom_providers_extension() -> None:
             provider_registry.unregister_provider(name)
 
 
-def register_custom_providers_extension() -> list[str]:
+def register_custom_providers_extension(*, require_providers: bool = True) -> list[str]:
     """Reload model providers from the installed custom-providers wheel."""
     root = resolve_custom_providers_extension_root()
     _unregister_custom_providers_extension()
@@ -83,9 +218,20 @@ def register_custom_providers_extension() -> list[str]:
         and descriptor.origin
         and descriptor.origin.extension_id == CUSTOM_PROVIDERS_EXTENSION_ID
     ]
-    if not registered:
+    if require_providers and not registered:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Custom providers saved but no model providers were registered from the extension.",
         )
     return registered
+
+
+def register_custom_providers_at_startup() -> list[str]:
+    """Best-effort registration when an editable checkout shadows the wheel manifest."""
+    try:
+        return register_custom_providers_extension(require_providers=False)
+    except HTTPException as exc:
+        if exc.status_code in {status.HTTP_503_SERVICE_UNAVAILABLE, status.HTTP_400_BAD_REQUEST}:
+            logger.debug("Custom providers extension not loaded at startup: %s", exc.detail)
+            return []
+        raise

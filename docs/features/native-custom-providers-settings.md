@@ -20,7 +20,9 @@ After a successful save, Langflow calls `load_extension()` on the installed
 `lfx-custom-providers` wheel and registers its providers so `GET /api/v1/models` and
 `model-provider-policy.registered_providers` include custom providers immediately.
 Discovery prefers a wheel under `site-packages` with a generated `extension.json`
-over an editable workspace checkout that has no manifest.
+over an editable workspace checkout that has no manifest. Resolution also scans
+`sys.path` / site-packages and, if needed, the newest built wheel in the manager
+outdir. Langflow calls the same registration path at startup and after save.
 
 Each provider selects **OpenAI-compatible** (`/chat/completions`, default) or
 **Claude-compatible** (`/messages` with `anthropic-version`). Providers without a

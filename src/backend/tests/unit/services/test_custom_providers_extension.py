@@ -7,6 +7,8 @@ import pytest
 from fastapi import HTTPException
 from langflow.services.custom_providers_extension import (
     CUSTOM_PROVIDERS_EXTENSION_ID,
+    discover_custom_providers_extension_json_paths,
+    register_custom_providers_at_startup,
     register_custom_providers_extension,
     resolve_custom_providers_extension_root,
 )
@@ -56,6 +58,26 @@ def _clear_provider_registry():
     provider_registry.clear()
 
 
+def test_discover_finds_extension_json_on_sys_path_when_metadata_empty(
+    tmp_path, monkeypatch
+):
+    site_pkg = tmp_path / "site-packages" / "lfx_custom_providers" / "extension.json"
+    site_pkg.parent.mkdir(parents=True)
+    site_pkg.write_text("{}", encoding="utf-8")
+
+    monkeypatch.setattr(
+        "langflow.services.custom_providers_extension._manifest_paths_from_metadata",
+        list,
+    )
+    monkeypatch.setattr(
+        "langflow.services.custom_providers_extension._search_roots",
+        lambda: [tmp_path / "site-packages"],
+    )
+
+    paths = discover_custom_providers_extension_json_paths()
+    assert paths == [site_pkg]
+
+
 def test_resolve_prefers_site_packages_manifest(tmp_path, monkeypatch):
     site_pkg = tmp_path / "site-packages" / "lfx_custom_providers" / "extension.json"
     site_pkg.parent.mkdir(parents=True)
@@ -64,26 +86,9 @@ def test_resolve_prefers_site_packages_manifest(tmp_path, monkeypatch):
     workspace_pkg = tmp_path / "workspace" / "src" / "lfx_custom_providers"
     workspace_pkg.mkdir(parents=True)
 
-    editable = MagicMock()
-    editable.metadata = {"Name": "lfx-custom-providers"}
-    wheel = MagicMock()
-    wheel.metadata = {"Name": "lfx-custom-providers"}
-
-    def fake_distributions():
-        return [editable, wheel]
-
-    def fake_manifest_path(dist):
-        if dist is editable:
-            return workspace_pkg / "pyproject.toml"
-        return site_pkg
-
     monkeypatch.setattr(
-        "langflow.services.custom_providers_extension.importlib_metadata.distributions",
-        fake_distributions,
-    )
-    monkeypatch.setattr(
-        "langflow.services.custom_providers_extension._distribution_manifest_path",
-        fake_manifest_path,
+        "langflow.services.custom_providers_extension.discover_custom_providers_extension_json_paths",
+        lambda: [site_pkg],
     )
 
     assert resolve_custom_providers_extension_root() == site_pkg.parent
@@ -102,6 +107,17 @@ def test_register_custom_providers_extension_loads_providers(tmp_path, monkeypat
     names = register_custom_providers_extension()
     assert names == ["Acme LLM"]
     assert provider_registry.is_registered("Acme LLM")
+
+
+def test_startup_registration_swallows_missing_manifest(monkeypatch):
+    def _missing():
+        raise HTTPException(status_code=503, detail="no manifest")
+
+    monkeypatch.setattr(
+        "langflow.services.custom_providers_extension.resolve_custom_providers_extension_root",
+        _missing,
+    )
+    assert register_custom_providers_at_startup() == []
 
 
 def test_register_raises_when_load_fails(tmp_path, monkeypatch):
