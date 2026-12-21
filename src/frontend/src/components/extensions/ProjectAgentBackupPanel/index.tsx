@@ -281,10 +281,6 @@ export default function ProjectAgentBackupPanel({
         )}
       </div>
 
-      <p className="text-xs text-muted-foreground">
-        {t("project.agentBackups.credentialsNote")}
-      </p>
-
       <DeleteConfirmationModal
         description={t("project.agentBackups.restoreConfirmDescription")}
         note={t("project.agentBackups.restoreConfirmNote")}

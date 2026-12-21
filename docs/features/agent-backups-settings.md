@@ -4,8 +4,8 @@
 router only — no `langflow.extension_settings_screens` entry point.
 
 The fork mounts `lfx_agent_backups.api` on `langflow.api.v1.extensions` and shows
-`ProjectAgentBackupPanel` on the project flows home (`/folder/{folderId}`), directly
-under the flows header and beside the same export context as the project ZIP download.
+`ProjectAgentBackupPanel` on the project home **Backup** tab (`mainPage.tabBackup`),
+beside **Flows** and **MCP Server** (not on the flows list).
 
 API base: `/api/v1/extensions/projects/{project_id}/agent-backups`.
 
