@@ -16,3 +16,11 @@ added.
 
 Interactive pushes may still trigger both `pull_request` and `push` CI; concurrency on
 `ci.yml` cancels duplicate in-flight runs on the same ref.
+
+## Cloud agent pushes
+
+GitHub often does not enqueue `pull_request` or `push` workflow runs for commits pushed
+by automation (Cursor Cloud Agent, `GITHUB_TOKEN`, and similar). The PR head updates,
+but Actions stays on the last SHA that was pushed from an interactive session until
+someone runs **Actions → Aphelion cursor branch CI → Run workflow** on the PR branch,
+or pushes an empty commit locally.
