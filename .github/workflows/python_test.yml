@@ -310,16 +310,18 @@ jobs:
       - name: Install wheel and Test CLI
         if: steps.check-version.outputs.skipped == 'false'
         run: |
+          langflow_version=$(python -c "import pathlib, tomllib; print(tomllib.loads(pathlib.Path('pyproject.toml').read_text())['project']['version'])")
+          wheel_spec="langflow==${langflow_version}"
           # Fork workspace addons (Aphelion extensions) are not on PyPI; mirror a dev install.
           if grep -q 'aphelion-extensions:deps-start' pyproject.toml; then
-            uv sync --frozen
+            uv sync --frozen --no-build
             echo "langflow_cli_venv=.venv" >> "$GITHUB_ENV"
-            uv pip install --no-build --force-reinstall --no-deps dist/*.whl
+            uv pip install --no-build --force-reinstall --no-deps --no-index --find-links ./dist "${wheel_spec}"
           else
             uv venv new-venv
             echo "langflow_cli_venv=new-venv" >> "$GITHUB_ENV"
             source new-venv/bin/activate
-            uv pip install --no-build --no-deps dist/*.whl
+            uv pip install --no-build --no-deps --no-index --find-links ./dist "${wheel_spec}"
           fi
       - name: Test CLI
         if: steps.check-version.outputs.skipped == 'false'
