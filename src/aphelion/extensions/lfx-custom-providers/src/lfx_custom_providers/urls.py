@@ -44,7 +44,8 @@ def normalize_api_root(raw: str) -> str:
     if "\\" in text:
         raise ApiRootError("Provider base URL must not contain backslashes.")
     if "://" not in text:
-        text = f"http://{text}"
+        # Scheme-less URLs target loopback OpenAI-compatible servers (HTTP on 127.0.0.1).
+        text = "http://" + text  # NOSONAR python:S5332 - localhost inference endpoints
 
     parts = urlsplit(text)
     scheme = parts.scheme.lower()

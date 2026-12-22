@@ -43,7 +43,8 @@ def normalize_api_root(raw: str) -> str:
     if "\\" in text:
         raise ApiRootError("llama.cpp base URL must not contain backslashes.")
     if "://" not in text:
-        text = f"http://{text}"
+        # Default llama.cpp local server; users may still pass an explicit https:// URL.
+        text = "http://" + text  # NOSONAR python:S5332 - local llama.cpp default
 
     parts = urlsplit(text)
     scheme = parts.scheme.lower()

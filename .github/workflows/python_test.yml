@@ -314,12 +314,12 @@ jobs:
           if grep -q 'aphelion-extensions:deps-start' pyproject.toml; then
             uv sync --frozen
             echo "langflow_cli_venv=.venv" >> "$GITHUB_ENV"
-            uv pip install --force-reinstall --no-deps dist/*.whl
+            uv pip install --no-build --force-reinstall --no-deps dist/*.whl
           else
             uv venv new-venv
             echo "langflow_cli_venv=new-venv" >> "$GITHUB_ENV"
             source new-venv/bin/activate
-            uv pip install dist/*.whl
+            uv pip install --no-build --no-deps dist/*.whl
           fi
       - name: Test CLI
         if: steps.check-version.outputs.skipped == 'false'

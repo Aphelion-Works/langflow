@@ -10,13 +10,13 @@ import base64
 import http.client
 import json
 import socket
-import ssl
 from dataclasses import dataclass
 from urllib.parse import quote
 
 from lfx_agent_skills.config import Endpoint
 from lfx_agent_skills.errors import GitHubError
 from lfx_agent_skills.redaction import redact
+from lfx_agent_skills.tls import verified_ssl_context
 
 _USER_AGENT = "lfx-agent-skills/0.1.0"
 _API_VERSION = "2022-11-28"
@@ -178,7 +178,7 @@ class GitHubClient:
                     endpoint.host,
                     endpoint.port,
                     timeout=self._timeout,
-                    context=ssl.create_default_context(),
+                    context=verified_ssl_context(),
                 )
             else:
                 connection = http.client.HTTPConnection(

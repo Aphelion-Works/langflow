@@ -5,10 +5,10 @@ from __future__ import annotations
 import http.client
 import json
 import socket
-import ssl
 from urllib.parse import quote
 
 from lfx_agent_skills.config import Endpoint
+from lfx_agent_skills.tls import verified_ssl_context
 from lfx_agent_skills.errors import GitHubError
 from lfx_agent_skills.github_client import FileFetch, _read_limited
 
@@ -156,7 +156,7 @@ class GitLabClient:
                     endpoint.host,
                     endpoint.port,
                     timeout=self._timeout,
-                    context=ssl.create_default_context(),
+                    context=verified_ssl_context(),
                 )
             else:
                 connection = http.client.HTTPConnection(
