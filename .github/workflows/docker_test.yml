@@ -10,7 +10,7 @@ permissions:
 jobs:
   test-docker-first:
     name: Test Docker images (${{ matrix.image }})
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-latest
     # An ephemeral runner can shut down mid-build. The retry job below reruns
     # only the images that did not pass here.
     continue-on-error: true
@@ -51,7 +51,7 @@ jobs:
         needs.test-docker-first.outputs.backend != 'true' ||
         needs.test-docker-first.outputs.base != 'true' ||
         needs.test-docker-first.outputs.frontend != 'true') }}
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       max-parallel: 2
