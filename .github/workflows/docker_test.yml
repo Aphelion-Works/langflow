@@ -10,7 +10,7 @@ permissions:
 jobs:
   test-docker-first:
     name: Test Docker images (${{ matrix.image }})
-    runs-on: [self-hosted, linux, ARM64, langflow-ai-arm64-40gb-ephemeral]
+    runs-on: ubuntu-24.04-arm
     # An ephemeral runner can shut down mid-build. The retry job below reruns
     # only the images that did not pass here.
     continue-on-error: true
@@ -51,7 +51,7 @@ jobs:
         needs.test-docker-first.outputs.backend != 'true' ||
         needs.test-docker-first.outputs.base != 'true' ||
         needs.test-docker-first.outputs.frontend != 'true') }}
-    runs-on: [self-hosted, linux, ARM64, langflow-ai-arm64-40gb-ephemeral]
+    runs-on: ubuntu-24.04-arm
     strategy:
       fail-fast: false
       max-parallel: 2
