@@ -15,11 +15,11 @@ from langflow.services.deps import get_job_service, get_settings_service, sessio
 pytestmark = pytest.mark.usefixtures("client")
 
 
-def _scaled_service(monkeypatch) -> BackgroundExecutionService:
+def _scaled_service(monkeypatch, *, poll_interval_s: float = 0.01) -> BackgroundExecutionService:
     settings_service = get_settings_service()
     monkeypatch.setattr(settings_service.settings, "background_backend", "scaled")
     monkeypatch.setattr(settings_service.settings, "background_watchdog_interval_s", 0.01)
-    monkeypatch.setattr(settings_service.settings, "background_poll_interval_s", 0.01)
+    monkeypatch.setattr(settings_service.settings, "background_poll_interval_s", poll_interval_s)
     return BackgroundExecutionService(settings_service)
 
 
@@ -104,7 +104,8 @@ async def test_scaled_terminal_reattach_waits_for_the_terminal_event(active_user
         return rows
 
     monkeypatch.setattr(jobs, "read_events", observe_first_replay)
-    service = _scaled_service(monkeypatch)
+    # Terminal tail grace is one poll interval; avoid sub-10ms polls that flake on CI.
+    service = _scaled_service(monkeypatch, poll_interval_s=0.25)
 
     async def append_after_replay():
         await first_replay.wait()
