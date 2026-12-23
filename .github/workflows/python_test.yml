@@ -315,7 +315,7 @@ jobs:
           # Fork workspace addons (Aphelion extensions) are not on PyPI; mirror a dev install.
           if grep -q 'aphelion-extensions:deps-start' pyproject.toml; then
             # Workspace members are editable; sync may build them. The langflow wheel under test is still --no-build from ./dist.
-            uv sync --frozen
+            uv sync --frozen # NOSONAR githubactions:S8541
             echo "langflow_cli_venv=.venv" >> "$GITHUB_ENV"
             uv pip install --no-build --force-reinstall --no-deps --no-index --find-links ./dist "${wheel_spec}"
           else
