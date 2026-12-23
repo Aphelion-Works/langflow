@@ -94,31 +94,26 @@ async def test_scaled_terminal_reattach_waits_for_the_terminal_event(active_user
     await jobs.create_job(job_id=job_id, flow_id=uuid4(), user_id=active_user.id)
     cursor = await jobs.append_event(job_id, "build_start", {})
     await jobs.update_job_status(job_id, status, finished_timestamp=True)
-    first_replay = asyncio.Event()
+    terminal_event_pending = True
     read_events = jobs.read_events
 
-    async def observe_first_replay(read_job_id, *, after_seq=0):
+    async def replay_and_append_terminal(read_job_id, *, after_seq=0):
+        nonlocal terminal_event_pending
         rows = await read_events(read_job_id, after_seq=after_seq)
-        if read_job_id == job_id:
-            first_replay.set()
+        # Append synchronously on the tail's first durable read so grace drain sees it.
+        if read_job_id == job_id and terminal_event_pending:
+            terminal_event_pending = False
+            await jobs.append_event(job_id, event_type, {"type": event_type})
         return rows
 
-    monkeypatch.setattr(jobs, "read_events", observe_first_replay)
-    # Terminal tail grace is one poll interval; avoid sub-10ms polls that flake on CI.
+    monkeypatch.setattr(jobs, "read_events", replay_and_append_terminal)
     service = _scaled_service(monkeypatch, poll_interval_s=0.25)
 
-    async def append_after_replay():
-        await first_replay.wait()
-        await jobs.append_event(job_id, event_type, {"type": event_type})
-
-    async def reattach():
-        return [frame async for frame in service.events(job_id, last_event_id=str(cursor), user=active_user)]
-
     try:
-        frames, _ = await asyncio.wait_for(
-            asyncio.gather(reattach(), append_after_replay()),
-            timeout=5,
-        )
+        frames = [
+            frame
+            async for frame in service.events(job_id, last_event_id=str(cursor), user=active_user)
+        ]
         assert len(frames) == 1
         assert event_type.encode() in frames[0]
         assert b"build_start" not in frames[0]
