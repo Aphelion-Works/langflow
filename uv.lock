@@ -8603,12 +8603,14 @@ source = { editable = "src/aphelion/extensions/lfx-agent-backups" }
 dependencies = [
     { name = "fastapi" },
     { name = "langflow-sdk" },
+    { name = "lfx" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115.0,<1" },
     { name = "langflow-sdk", editable = "src/sdk" },
+    { name = "lfx", editable = "src/lfx" },
 ]
 
 [[package]]
