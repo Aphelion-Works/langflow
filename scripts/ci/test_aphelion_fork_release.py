@@ -47,12 +47,7 @@ def test_fork_only_commit_bumps_rev_on_same_upstream():
 
 
 def test_cursor_branch_ci_workflow_exists():
-    workflow = (
-        Path(__file__).resolve().parents[2]
-        / ".github"
-        / "workflows"
-        / "aphelion-cursor-branch-ci.yml"
-    )
+    workflow = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "aphelion-cursor-branch-ci.yml"
     assert workflow.is_file()
     text = workflow.read_text(encoding="utf-8")
     assert "push:" in text
