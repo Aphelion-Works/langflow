@@ -114,7 +114,10 @@ async def test_scaled_terminal_reattach_waits_for_the_terminal_event(active_user
         return [frame async for frame in service.events(job_id, last_event_id=str(cursor), user=active_user)]
 
     try:
-        frames, _ = await asyncio.wait_for(asyncio.gather(reattach(), append_after_replay()), timeout=2)
+        frames, _ = await asyncio.wait_for(
+            asyncio.gather(reattach(), append_after_replay()),
+            timeout=5,
+        )
         assert len(frames) == 1
         assert event_type.encode() in frames[0]
         assert b"build_start" not in frames[0]

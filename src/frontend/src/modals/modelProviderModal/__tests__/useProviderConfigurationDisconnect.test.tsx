@@ -63,6 +63,18 @@ const mockSetSuccessData = jest.fn();
 const mockSetErrorData = jest.fn();
 const mockInvalidateQueries = jest.fn();
 const mockRefetchQueries = jest.fn();
+const mockGetQueryData = jest.fn((queryKey: readonly unknown[]) => {
+  const serializedKey = JSON.stringify(queryKey);
+  if (serializedKey.startsWith('["useGetModelProviders"')) {
+    return mockModelProviders.map((provider) => ({
+      provider: provider.provider,
+      discovery_error: (
+        provider as Provider & { discovery_error?: string }
+      ).discovery_error,
+    }));
+  }
+  return undefined;
+});
 const mockRefreshAllModelInputs = jest.fn(() => Promise.resolve());
 const mockGetQueryState = jest.fn((queryKey: readonly unknown[]) => {
   const serializedKey = JSON.stringify(queryKey);
@@ -99,6 +111,7 @@ jest.mock("@tanstack/react-query", () => ({
     invalidateQueries: mockInvalidateQueries,
     refetchQueries: mockRefetchQueries,
     getQueryState: mockGetQueryState,
+    getQueryData: mockGetQueryData,
   }),
 }));
 
@@ -1225,6 +1238,7 @@ describe("useProviderConfiguration.handleSaveAllVariables", () => {
     mockInvalidateQueries.mockResolvedValue(undefined);
     mockRefetchQueries.mockReset();
     mockRefetchQueries.mockResolvedValue(undefined);
+    mockGetQueryData.mockClear();
     mockRefreshAllModelInputs.mockClear();
   });
 
