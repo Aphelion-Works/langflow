@@ -192,11 +192,35 @@ jobs:
     continue-on-error: ${{ matrix.python == '3.15' }}
     strategy:
       fail-fast: false
-      # Fork PRs queue many macOS matrix legs at once; without a cap they can sit
-      # without a runner until GitHub cancels them and marks the workflow failed.
-      max-parallel: 6
       matrix:
-        runner: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest]
+        runner: [ubuntu-latest, ubuntu-24.04-arm, windows-latest]
+        python: ['3.11', '3.12', '3.13', '3.14', '3.15']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@ae62891fec2bb8e7d6c99fc78c9fec3a63790f8d # v10.0.0
+        with:
+          version: ${{ matrix.python == '3.15' && '0.13.0' || 'latest-known' }}
+          python-version: ${{ matrix.python }}
+      - name: Install only the pinned native wheels
+        run: |
+          uv venv .sqlite-runtime
+          uv pip install --python .sqlite-runtime --only-binary :all: apsw==${{ matrix.python == '3.15' && '3.54.1.0' || '3.53.4.0' }} sqlite-vec==0.1.9
+      - name: Qualify extension, WAL and reopen
+        run: uv run --no-project --python .sqlite-runtime scripts/ci/check_sqlite_runtime.py
+
+  native-wheels-macos:
+    name: ${{ matrix.python == '3.15' && 'Experimental / ' || '' }}Native SQLite - ${{ matrix.runner }} Python ${{ matrix.python }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    continue-on-error: ${{ matrix.python == '3.15' }}
+    strategy:
+      fail-fast: false
+      # macOS runner pools are small on forks; queue one leg at a time so jobs are not cancelled.
+      max-parallel: 1
+      matrix:
+        runner: [macos-latest, macos-15-intel]
         python: ['3.11', '3.12', '3.13', '3.14', '3.15']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
