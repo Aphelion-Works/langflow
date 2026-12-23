@@ -192,6 +192,9 @@ jobs:
     continue-on-error: ${{ matrix.python == '3.15' }}
     strategy:
       fail-fast: false
+      # Fork PRs queue many macOS matrix legs at once; without a cap they can sit
+      # without a runner until GitHub cancels them and marks the workflow failed.
+      max-parallel: 6
       matrix:
         runner: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest]
         python: ['3.11', '3.12', '3.13', '3.14', '3.15']
