@@ -68,9 +68,8 @@ const mockGetQueryData = jest.fn((queryKey: readonly unknown[]) => {
   if (serializedKey.startsWith('["useGetModelProviders"')) {
     return mockModelProviders.map((provider) => ({
       provider: provider.provider,
-      discovery_error: (
-        provider as Provider & { discovery_error?: string }
-      ).discovery_error,
+      discovery_error: (provider as Provider & { discovery_error?: string })
+        .discovery_error,
     }));
   }
   return undefined;
