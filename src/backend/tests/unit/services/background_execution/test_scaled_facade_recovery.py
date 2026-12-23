@@ -110,10 +110,7 @@ async def test_scaled_terminal_reattach_waits_for_the_terminal_event(active_user
     service = _scaled_service(monkeypatch, poll_interval_s=0.25)
 
     try:
-        frames = [
-            frame
-            async for frame in service.events(job_id, last_event_id=str(cursor), user=active_user)
-        ]
+        frames = [frame async for frame in service.events(job_id, last_event_id=str(cursor), user=active_user)]
         assert len(frames) == 1
         assert event_type.encode() in frames[0]
         assert b"build_start" not in frames[0]
