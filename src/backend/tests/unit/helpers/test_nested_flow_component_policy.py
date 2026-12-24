@@ -36,6 +36,18 @@ def _stored_graph(source: str) -> dict:
     }
 
 
+def _patch_graph_from_payload_scope_lookups(monkeypatch) -> None:
+    """Avoid DB lookups evaluated before mocked ``Graph.from_payload`` runs."""
+    monkeypatch.setattr(
+        "langflow.api.utils.flow_utils.get_authorized_legacy_flow_ids",
+        AsyncMock(return_value=frozenset()),
+    )
+    monkeypatch.setattr(
+        "langflow.api.utils.flow_utils.get_authorized_extra_file_scopes",
+        AsyncMock(return_value=frozenset()),
+    )
+
+
 def _child_flow_payload() -> dict:
     """A persistable flow whose component source is the caller's own, matching no registry hash."""
     node_id = "LE2543Probe-1"
@@ -92,6 +104,7 @@ async def test_build_graph_from_authorized_flow_uses_the_sanitized_copy(monkeypa
 
     monkeypatch.setattr("lfx.utils.flow_validation.prepare_flow_build_for_user", sanitize)
     monkeypatch.setattr(flow_helpers, "get_user_is_superuser", AsyncMock(return_value=False))
+    _patch_graph_from_payload_scope_lookups(monkeypatch)
     monkeypatch.setattr("lfx.graph.graph.base.Graph.from_payload", staticmethod(fake_from_payload))
 
     flow = SimpleNamespace(data=stored)
@@ -121,6 +134,7 @@ async def test_build_graph_from_authorized_flow_denial_stops_construction(monkey
     from_payload = Mock(side_effect=AssertionError("graph must not be built"))
     monkeypatch.setattr("lfx.utils.flow_validation.prepare_flow_build_for_user", reject)
     monkeypatch.setattr(flow_helpers, "get_user_is_superuser", AsyncMock(return_value=False))
+    _patch_graph_from_payload_scope_lookups(monkeypatch)
     monkeypatch.setattr("lfx.graph.graph.base.Graph.from_payload", staticmethod(from_payload))
 
     flow = SimpleNamespace(data=_stored_graph(CALLER_AUTHORED_SOURCE))
@@ -146,6 +160,7 @@ async def test_build_graph_from_authorized_flow_forwards_superuser_status(monkey
 
     monkeypatch.setattr("lfx.utils.flow_validation.prepare_flow_build_for_user", permissive)
     monkeypatch.setattr(flow_helpers, "get_user_is_superuser", AsyncMock(return_value=True))
+    _patch_graph_from_payload_scope_lookups(monkeypatch)
     monkeypatch.setattr(
         "lfx.graph.graph.base.Graph.from_payload",
         staticmethod(lambda _payload, **_kwargs: SimpleNamespace()),
