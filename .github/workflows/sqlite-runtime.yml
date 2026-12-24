@@ -219,19 +219,20 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        python: ['3.11', '3.12', '3.13', '3.14', '3.15']
+        # Fork macOS runner quota: keep one leg per runner; ubuntu/windows/arm carry the full version matrix.
+        python: ['3.14']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@ae62891fec2bb8e7d6c99fc78c9fec3a63790f8d # v10.0.0
         with:
-          version: ${{ matrix.python == '3.15' && '0.13.0' || 'latest-known' }}
+          version: latest-known
           python-version: ${{ matrix.python }}
       - name: Install only the pinned native wheels
         run: |
           uv venv .sqlite-runtime
-          uv pip install --python .sqlite-runtime --only-binary :all: apsw==${{ matrix.python == '3.15' && '3.54.1.0' || '3.53.4.0' }} sqlite-vec==0.1.9
+          uv pip install --python .sqlite-runtime --only-binary :all: apsw==3.53.4.0 sqlite-vec==0.1.9
       - name: Qualify extension, WAL and reopen
         run: uv run --no-project --python .sqlite-runtime scripts/ci/check_sqlite_runtime.py # NOSONAR githubactions:S8541,S8544
 
@@ -244,18 +245,18 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        python: ['3.11', '3.12', '3.13', '3.14', '3.15']
+        python: ['3.14']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@ae62891fec2bb8e7d6c99fc78c9fec3a63790f8d # v10.0.0
         with:
-          version: ${{ matrix.python == '3.15' && '0.13.0' || 'latest-known' }}
+          version: latest-known
           python-version: ${{ matrix.python }}
       - name: Install only the pinned native wheels
         run: |
           uv venv .sqlite-runtime
-          uv pip install --python .sqlite-runtime --only-binary :all: apsw==${{ matrix.python == '3.15' && '3.54.1.0' || '3.53.4.0' }} sqlite-vec==0.1.9
+          uv pip install --python .sqlite-runtime --only-binary :all: apsw==3.53.4.0 sqlite-vec==0.1.9
       - name: Qualify extension, WAL and reopen
         run: uv run --no-project --python .sqlite-runtime scripts/ci/check_sqlite_runtime.py # NOSONAR githubactions:S8541,S8544
