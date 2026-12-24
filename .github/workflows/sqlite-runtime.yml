@@ -211,6 +211,7 @@ jobs:
         run: uv run --no-project --python .sqlite-runtime scripts/ci/check_sqlite_runtime.py # NOSONAR githubactions:S8541,S8544
 
   native-wheels-macos-latest:
+    if: github.repository == 'langflow-ai/langflow'
     name: ${{ matrix.python == '3.15' && 'Experimental / ' || '' }}Native SQLite - macos-latest Python ${{ matrix.python }}
     runs-on: macos-latest
     timeout-minutes: 10
@@ -237,6 +238,7 @@ jobs:
         run: uv run --no-project --python .sqlite-runtime scripts/ci/check_sqlite_runtime.py # NOSONAR githubactions:S8541,S8544
 
   native-wheels-macos-15-intel:
+    if: github.repository == 'langflow-ai/langflow'
     name: ${{ matrix.python == '3.15' && 'Experimental / ' || '' }}Native SQLite - macos-15-intel Python ${{ matrix.python }}
     runs-on: macos-15-intel
     timeout-minutes: 10
