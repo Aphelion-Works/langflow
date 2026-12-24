@@ -15,11 +15,11 @@ from langflow.services.deps import get_job_service, get_settings_service, sessio
 pytestmark = pytest.mark.usefixtures("client")
 
 
-def _scaled_service(monkeypatch) -> BackgroundExecutionService:
+def _scaled_service(monkeypatch, *, poll_interval_s: float = 0.01) -> BackgroundExecutionService:
     settings_service = get_settings_service()
     monkeypatch.setattr(settings_service.settings, "background_backend", "scaled")
     monkeypatch.setattr(settings_service.settings, "background_watchdog_interval_s", 0.01)
-    monkeypatch.setattr(settings_service.settings, "background_poll_interval_s", 0.01)
+    monkeypatch.setattr(settings_service.settings, "background_poll_interval_s", poll_interval_s)
     return BackgroundExecutionService(settings_service)
 
 
@@ -94,27 +94,23 @@ async def test_scaled_terminal_reattach_waits_for_the_terminal_event(active_user
     await jobs.create_job(job_id=job_id, flow_id=uuid4(), user_id=active_user.id)
     cursor = await jobs.append_event(job_id, "build_start", {})
     await jobs.update_job_status(job_id, status, finished_timestamp=True)
-    first_replay = asyncio.Event()
+    terminal_event_pending = True
     read_events = jobs.read_events
 
-    async def observe_first_replay(read_job_id, *, after_seq=0):
+    async def replay_and_append_terminal(read_job_id, *, after_seq=0):
+        nonlocal terminal_event_pending
         rows = await read_events(read_job_id, after_seq=after_seq)
-        if read_job_id == job_id:
-            first_replay.set()
+        # Append synchronously on the tail's first durable read so grace drain sees it.
+        if read_job_id == job_id and terminal_event_pending:
+            terminal_event_pending = False
+            await jobs.append_event(job_id, event_type, {"type": event_type})
         return rows
 
-    monkeypatch.setattr(jobs, "read_events", observe_first_replay)
-    service = _scaled_service(monkeypatch)
-
-    async def append_after_replay():
-        await first_replay.wait()
-        await jobs.append_event(job_id, event_type, {"type": event_type})
-
-    async def reattach():
-        return [frame async for frame in service.events(job_id, last_event_id=str(cursor), user=active_user)]
+    monkeypatch.setattr(jobs, "read_events", replay_and_append_terminal)
+    service = _scaled_service(monkeypatch, poll_interval_s=0.25)
 
     try:
-        frames, _ = await asyncio.wait_for(asyncio.gather(reattach(), append_after_replay()), timeout=2)
+        frames = [frame async for frame in service.events(job_id, last_event_id=str(cursor), user=active_user)]
         assert len(frames) == 1
         assert event_type.encode() in frames[0]
         assert b"build_start" not in frames[0]

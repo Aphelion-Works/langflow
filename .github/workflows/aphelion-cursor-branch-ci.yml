@@ -1,0 +1,24 @@
+name: Aphelion cursor branch CI
+
+# Cursor Cloud Agent (and similar automation) pushes to an open PR branch often do
+# not emit pull_request synchronize, so CI would never queue on newer commits.
+# Branch push covers those updates; pull_request synchronize still runs for
+# interactive pushes when GitHub delivers it.
+
+on:
+  push:
+    branches:
+      - "cursor/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ github.sha }}
+      skip-nightly-check: true
+    secrets: inherit

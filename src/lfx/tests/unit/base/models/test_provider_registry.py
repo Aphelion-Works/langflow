@@ -423,10 +423,10 @@ def test_validator_dispatch_raises_on_bad_key():
         validate_model_provider_key("FakeCo", {"FAKECO_API_KEY": "bad"})  # pragma: allowlist secret
 
 
-def test_registered_provider_without_validator_is_noop():
+def test_registered_provider_without_validator_fails_closed():
     register_provider(_fakeco_spec())
-    # No validator configured -> generic pass, no exception.
-    validate_model_provider_key("FakeCo", {"FAKECO_API_KEY": "anything"})  # pragma: allowlist secret
+    with pytest.raises(ValueError, match="validator is not configured"):
+        validate_model_provider_key("FakeCo", {"FAKECO_API_KEY": "anything"})  # pragma: allowlist secret
 
 
 def _boom_validator(provider, variables, model_name):  # noqa: ARG001

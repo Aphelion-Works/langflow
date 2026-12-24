@@ -165,9 +165,14 @@ const HomePage = ({ type }: { type: "flows" | "components" | "mcp" }) => {
     );
   }, [flows, folderId, myCollectionId, folderData, isLoading]);
 
-  const handleFileDrop = useFileDrop(isEmptyFolder ? undefined : flowType);
+  const handleFileDrop = useFileDrop(
+    isEmptyFolder || flowType === "mcp" ? undefined : flowType,
+  );
 
   useEffect(() => {
+    if (flowType !== "flows" && flowType !== "components") {
+      return;
+    }
     if (
       !isEmptyFolder &&
       flows?.find(

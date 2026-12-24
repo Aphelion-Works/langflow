@@ -65,6 +65,13 @@ const getPlaceholder = (
   }
 
   if (
+    (providerLower.includes("llama") || providerLower === "llama.cpp") &&
+    name.includes("url")
+  ) {
+    return "http://127.0.0.1:8080/v1";
+  }
+
+  if (
     name.includes("api key") ||
     name.includes("apikey") ||
     name.includes("token")

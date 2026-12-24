@@ -24,7 +24,9 @@ export default function CustomSettingsPageFrame({
   const { pathname } = useLocation();
   const navigate = useCustomNavigate();
   const selected = items.find(
-    (item) => item.href && pathname.endsWith(item.href),
+    (item) =>
+      item.href &&
+      (pathname === item.href || pathname.startsWith(`${item.href}/`)),
   );
   return (
     <PageLayout backTo={-1 as To} title={title} description={description}>

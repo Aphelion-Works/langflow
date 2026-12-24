@@ -580,10 +580,27 @@ class TestSplitTextComponent(ComponentTestBaseWithoutClient):
         with pytest.raises(TypeError, match=error):
             component.split_text()
 
-    async def test_with_url_loader(self):
+    async def test_with_url_loader(self, monkeypatch):
         """Test splitting text with URL loader."""
+        monkeypatch.setenv("LANGFLOW_SSRF_PROTECTION_ENABLED", "false")
+        url = ["https://example.com/london", "https://example.com/paris"]
+        pages = {
+            url[0]: (
+                "<html><body>London is a large city used for split text integration testing.</body></html>",
+                {},
+            ),
+            url[1]: (
+                "<html><body>Paris is a large city used for split text integration testing.</body></html>",
+                {},
+            ),
+        }
+
+        async def _fetch(_self, requested_url, _validated_ips, _headers):
+            return pages.get(requested_url, ("", {}))
+
+        monkeypatch.setattr(URLComponent, "_fetch_url_with_pinning", _fetch)
+
         component = SplitTextComponent()
-        url = ["https://en.wikipedia.org/wiki/London", "https://en.wikipedia.org/wiki/Paris"]
         data_frame = await URLComponent(urls=url, format="Text").fetch_content()
         assert isinstance(data_frame, DataFrame), "Expected DataFrame instance"
         assert len(data_frame) == 2, f"Expected DataFrame with 2 rows, got {len(data_frame)}"

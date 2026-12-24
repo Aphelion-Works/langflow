@@ -41,6 +41,7 @@ import SettingsPage from "./pages/SettingsPage";
 import ApiKeysPage from "./pages/SettingsPage/pages/ApiKeysPage";
 import ConnectionsPage from "./pages/SettingsPage/pages/ConnectionsPage";
 import DBProvidersPage from "./pages/SettingsPage/pages/DBProvidersPage";
+import ExtensionSettingsScreenPage from "./pages/SettingsPage/pages/ExtensionSettingsScreenPage";
 import GeneralPage from "./pages/SettingsPage/pages/GeneralPage";
 import GlobalVariablesPage from "./pages/SettingsPage/pages/GlobalVariablesPage";
 import MCPServersPage from "./pages/SettingsPage/pages/MCPServersPage";
@@ -226,6 +227,10 @@ const router = createBrowserRouter(
                   <Route
                     path="upgrade-reports"
                     element={<UpgradeReportsPage />}
+                  />
+                  <Route
+                    path="ext/:screenId"
+                    element={<ExtensionSettingsScreenPage />}
                   />
                   {CustomRoutesStore()}
                 </Route>

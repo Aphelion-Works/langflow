@@ -63,6 +63,17 @@ const mockSetSuccessData = jest.fn();
 const mockSetErrorData = jest.fn();
 const mockInvalidateQueries = jest.fn();
 const mockRefetchQueries = jest.fn();
+const mockGetQueryData = jest.fn((queryKey: readonly unknown[]) => {
+  const serializedKey = JSON.stringify(queryKey);
+  if (serializedKey.startsWith('["useGetModelProviders"')) {
+    return mockModelProviders.map((provider) => ({
+      provider: provider.provider,
+      discovery_error: (provider as Provider & { discovery_error?: string })
+        .discovery_error,
+    }));
+  }
+  return undefined;
+});
 const mockRefreshAllModelInputs = jest.fn(() => Promise.resolve());
 const mockGetQueryState = jest.fn((queryKey: readonly unknown[]) => {
   const serializedKey = JSON.stringify(queryKey);
@@ -99,6 +110,7 @@ jest.mock("@tanstack/react-query", () => ({
     invalidateQueries: mockInvalidateQueries,
     refetchQueries: mockRefetchQueries,
     getQueryState: mockGetQueryState,
+    getQueryData: mockGetQueryData,
   }),
 }));
 
@@ -1225,6 +1237,7 @@ describe("useProviderConfiguration.handleSaveAllVariables", () => {
     mockInvalidateQueries.mockResolvedValue(undefined);
     mockRefetchQueries.mockReset();
     mockRefetchQueries.mockResolvedValue(undefined);
+    mockGetQueryData.mockClear();
     mockRefreshAllModelInputs.mockClear();
   });
 
@@ -1346,6 +1359,92 @@ describe("useProviderConfiguration.handleSaveAllVariables", () => {
     expect(deleteCalls).toHaveLength(0);
     expect(mockCreateMutateAsync).not.toHaveBeenCalled();
     expect(mockValidateMutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("allows validate-without-typing for optional custom provider credentials", async () => {
+    const customProviderName = "Acme Cloud";
+    mockProviderVariablesMapping[customProviderName] = [
+      {
+        variable_name: "Acme Cloud API Key",
+        variable_key: "ACME_CLOUD_API_KEY",
+        required: false,
+        is_secret: true,
+        is_list: false,
+        options: [],
+      },
+    ];
+    const customProvider: Provider = {
+      provider: customProviderName,
+      icon: "Key",
+      is_enabled: false,
+      is_configured: false,
+      live_discovery: true,
+      models: [{ model_name: "acme-chat" }],
+    };
+    mockModelProviders = [customProvider];
+    const { result } = renderHook(
+      ({ provider }: { provider: Provider }) =>
+        useProviderConfiguration({ selectedProvider: provider }),
+      { initialProps: { provider: customProvider } },
+    );
+
+    await waitFor(() => {
+      expect(result.current.requiresConfiguration).toBe(true);
+      expect(result.current.canSave).toBe(true);
+    });
+
+    await act(async () => {
+      await result.current.handleSaveAllVariables();
+    });
+
+    expect(mockValidateMutateAsync).toHaveBeenCalledTimes(1);
+    expect(mockValidateMutateAsync).toHaveBeenCalledWith({
+      provider: customProviderName,
+      variables: {},
+    });
+    expect(mockCreateMutateAsync).not.toHaveBeenCalled();
+    expect(mockUpdateMutateAsync).not.toHaveBeenCalled();
+    expect(mockInvalidateQueries).toHaveBeenCalled();
+    expect(mockSetSuccessData).toHaveBeenCalled();
+  });
+
+  it("does not treat a credential row without has_value as configured", async () => {
+    const customProviderName = "Acme Cloud";
+    mockProviderVariablesMapping[customProviderName] = [
+      {
+        variable_name: "Acme Cloud API Key",
+        variable_key: "ACME_CLOUD_API_KEY",
+        required: false,
+        is_secret: true,
+        is_list: false,
+        options: [],
+      },
+    ];
+    mockGlobalVariables.push({
+      id: "legacy-row",
+      name: "ACME_CLOUD_API_KEY",
+    });
+    const customProvider: Provider = {
+      provider: customProviderName,
+      icon: "Key",
+      is_enabled: false,
+      is_configured: true,
+      live_discovery: true,
+      models: [{ model_name: "acme-chat" }],
+    };
+    mockModelProviders = [customProvider];
+    const { result } = renderHook(
+      ({ provider }: { provider: Provider }) =>
+        useProviderConfiguration({ selectedProvider: provider }),
+      { initialProps: { provider: customProvider } },
+    );
+
+    await waitFor(() => {
+      expect(result.current.isVariableConfigured("ACME_CLOUD_API_KEY")).toBe(
+        false,
+      );
+      expect(result.current.canSave).toBe(true);
+    });
   });
 
   it("does not validate a replacement credential against an explicitly cleared URL", async () => {

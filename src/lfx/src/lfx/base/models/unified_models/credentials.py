@@ -714,6 +714,9 @@ def validate_model_provider_key(
                 msg = f"Could not validate credentials for {provider}: {exc}"
                 logger.warning(msg)
                 raise ValueError(msg) from exc
+        else:
+            msg = f"Could not validate credentials for {provider}: validator is not configured."
+            raise ValueError(msg)
         return
 
     # For providers that need a model to test credentials

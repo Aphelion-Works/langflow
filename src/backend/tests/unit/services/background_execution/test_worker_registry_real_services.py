@@ -61,6 +61,19 @@ async def _clear_registry() -> None:
         await session.commit()
 
 
+_NON_TERMINAL_JOB_STATUSES = frozenset({JobStatus.QUEUED, JobStatus.IN_PROGRESS, JobStatus.SUSPENDED})
+
+
+async def _cancel_non_terminal_jobs() -> None:
+    """Drop stray queue rows left by earlier ``real_services`` tests in the same suite."""
+    async with session_scope() as session:
+        jobs = (await session.exec(select(Job).where(col(Job.status).in_(_NON_TERMINAL_JOB_STATUSES)))).all()
+        for job in jobs:
+            job.status = JobStatus.CANCELLED
+        if jobs:
+            await session.commit()
+
+
 async def _counts() -> dict:
     async with session_scope() as session:
         return await count_workers_by_state(session, now=datetime.now(timezone.utc), online_window=_ONLINE_WINDOW)
@@ -85,23 +98,31 @@ async def test_real_worker_registers_runs_and_deregisters():
     try:
         # Isolate from any rows a previous run's crashed worker may have left.
         await _clear_registry()
+        await _cancel_non_terminal_jobs()
         user_id, flow_id = await harness.seed_slow_flow()
 
         # 1. REGISTER: a real worker process writes exactly one IDLE row.
         proc = harness.spawn_worker(idle_block_ms=200)
         assert proc.poll() is None, "worker subprocess failed to start"
 
-        async def _one_idle_row():
+        async def _registered_idle():
             rows = await _registry_rows()
-            return rows[0] if len(rows) == 1 and rows[0].state == WorkerState.IDLE else None
+            if len(rows) != 1 or rows[0].state != WorkerState.IDLE or rows[0].current_job_id is not None:
+                return None
+            counts = await _counts()
+            if counts != {"online": 1, "busy": 0, "idle": 1}:
+                return None
+            return rows[0]
 
-        row = await _wait_until(_one_idle_row, timeout=90.0)
-        assert row is not None, f"worker did not register an IDLE row; output:\n{harness.drain_worker_output()}"
+        row = await _wait_until(_registered_idle, timeout=90.0)
+        assert row is not None, (
+            f"worker did not register IDLE with idle counts; registry={await _registry_rows()} "
+            f"counts={await _counts()}; output:\n{harness.drain_worker_output()}"
+        )
         assert row.owner.startswith("worker:"), f"unexpected owner {row.owner}"
         assert row.pid > 0
         assert row.host
         assert row.current_job_id is None
-        assert await _counts() == {"online": 1, "busy": 0, "idle": 1}
 
         # 2. BUSY: submit a small backlog of real slow jobs so the worker is busy
         # long enough to observe (a single sub-second job's BUSY window can slip

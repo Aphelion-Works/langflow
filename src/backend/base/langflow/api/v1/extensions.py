@@ -24,8 +24,14 @@ from lfx.services.deps import get_extension_events_service, get_settings_service
 from pydantic import BaseModel
 
 from langflow.api.utils.core import CurrentActiveUser
+from langflow.api.v1.custom_providers import router as custom_providers_router
+from langflow.services.extension_settings_screens import (
+    ExtensionSettingsScreen,
+    list_extension_settings_screens,
+)
 
 router = APIRouter(prefix="/extensions", tags=["Extensions"])
+router.include_router(custom_providers_router)
 
 
 class ExtensionEventResponse(BaseModel):
@@ -37,6 +43,18 @@ class ExtensionEventResponse(BaseModel):
 class ExtensionEventsResponse(BaseModel):
     events: list[ExtensionEventResponse]
     settled: bool
+
+
+@router.get(
+    "/settings-screens",
+    response_model=list[ExtensionSettingsScreen],
+)
+async def list_extension_settings_screens_route(
+    current_user: CurrentActiveUser,
+) -> list[ExtensionSettingsScreen]:
+    """List settings-style screens contributed by installed extensions."""
+    del current_user
+    return list(list_extension_settings_screens())
 
 
 def _typed_http_exception(*, status_code: int, error: ExtensionError) -> HTTPException:

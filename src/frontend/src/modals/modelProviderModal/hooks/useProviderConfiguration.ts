@@ -1,6 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { hasGlobalVariableValue } from "@/constants/dbProviderConstants";
+import {
+  LLAMACPP_BASE_URL_VARIABLE_KEY,
+  LLAMACPP_DEFAULT_BASE_URL,
+  LLAMACPP_PROVIDER_NAME,
+  mergeLlamaCppProviderVariables,
+} from "@/constants/llamacppProviderConstants";
 import {
   PROVIDER_VARIABLE_MAPPING,
   ProviderVariable,
@@ -320,12 +327,12 @@ export const useProviderConfiguration = ({
     const providerName = trustedSelectedProvider.provider;
     const apiVariables = providerVariablesMapping[providerName];
     if (Array.isArray(apiVariables) && apiVariables.length > 0) {
-      return apiVariables;
+      return mergeLlamaCppProviderVariables(providerName, apiVariables);
     }
 
     const staticVariableKey = PROVIDER_VARIABLE_MAPPING[providerName];
     if (staticVariableKey) {
-      return [
+      return mergeLlamaCppProviderVariables(providerName, [
         {
           variable_name: "API Key",
           variable_key: staticVariableKey,
@@ -334,7 +341,11 @@ export const useProviderConfiguration = ({
           is_list: false,
           options: [],
         },
-      ];
+      ]);
+    }
+
+    if (providerName === LLAMACPP_PROVIDER_NAME) {
+      return mergeLlamaCppProviderVariables(providerName, []);
     }
 
     return [];
@@ -362,18 +373,49 @@ export const useProviderConfiguration = ({
   // Helper to check if a variable is already configured
   const isVariableConfigured = useCallback(
     (variableKey: string): boolean => {
-      const variable = globalVariables.find((v) => v.name === variableKey);
-      return Boolean(variable && variable.has_value !== false);
+      return hasGlobalVariableValue(globalVariables, variableKey);
     },
     [globalVariables],
   );
 
+  useEffect(() => {
+    const providerName = trustedSelectedProvider?.provider;
+    if (providerName !== LLAMACPP_PROVIDER_NAME) {
+      return;
+    }
+    if (isVariableConfigured(LLAMACPP_BASE_URL_VARIABLE_KEY)) {
+      return;
+    }
+    setVariableValues((previous) => {
+      if (previous[LLAMACPP_BASE_URL_VARIABLE_KEY]?.trim()) {
+        return previous;
+      }
+      return {
+        ...previous,
+        [LLAMACPP_BASE_URL_VARIABLE_KEY]: LLAMACPP_DEFAULT_BASE_URL,
+      };
+    });
+  }, [
+    trustedSelectedProvider?.provider,
+    configurationContextKey,
+    isVariableConfigured,
+  ]);
+
+  // Custom providers register an optional API key with live_discovery; the URL
+  // is fixed on Custom model providers, so Model providers should still show
+  // the credential form and allow Save without typing a key.
+  const isOptionalCredentialForm = useMemo(() => {
+    if (!trustedSelectedProvider?.live_discovery) return false;
+    if (providerVariables.length === 0) return false;
+    return providerVariables.every((variable) => !variable.required);
+  }, [trustedSelectedProvider, providerVariables]);
+
   // Check if provider requires configuration (has any required variable)
   const requiresConfiguration = useMemo(() => {
     if (!trustedSelectedProvider) return true;
-    // A provider requires configuration if it has any required variable
+    if (isOptionalCredentialForm) return true;
     return providerVariables.some((v) => v.required);
-  }, [trustedSelectedProvider, providerVariables]);
+  }, [trustedSelectedProvider, providerVariables, isOptionalCredentialForm]);
 
   // Check if all required variables are filled in the form currently
   const allRequiredFilled = useMemo(() => {
@@ -404,12 +446,19 @@ export const useProviderConfiguration = ({
 
   // Check if there are any new values or explicit optional-value clears to save
   const hasNewValuesToSave = useMemo(() => {
-    return providerVariables.some(
+    const hasDraftOrClear = providerVariables.some(
       (v) =>
         Boolean(variableValues[v.variable_key]?.trim()) ||
         isConfiguredOptionalVariableCleared(v),
     );
-  }, [providerVariables, variableValues, isConfiguredOptionalVariableCleared]);
+    if (hasDraftOrClear) return true;
+    return isOptionalCredentialForm;
+  }, [
+    providerVariables,
+    variableValues,
+    isConfiguredOptionalVariableCleared,
+    isOptionalCredentialForm,
+  ]);
 
   // Build the variables object for validation
   const getVariablesForValidation = useCallback((): Record<string, string> => {
@@ -431,12 +480,21 @@ export const useProviderConfiguration = ({
         }
       }
     }
+    if (
+      trustedSelectedProvider?.provider === LLAMACPP_PROVIDER_NAME &&
+      !variables[LLAMACPP_BASE_URL_VARIABLE_KEY]?.trim() &&
+      !isVariableConfigured(LLAMACPP_BASE_URL_VARIABLE_KEY)
+    ) {
+      variables[LLAMACPP_BASE_URL_VARIABLE_KEY] = LLAMACPP_DEFAULT_BASE_URL;
+    }
     return variables;
   }, [
     providerVariables,
     variableValues,
     globalVariables,
     isConfiguredOptionalVariableCleared,
+    trustedSelectedProvider?.provider,
+    isVariableConfigured,
   ]);
 
   // Validate credentials with the backend
@@ -575,7 +633,43 @@ export const useProviderConfiguration = ({
       variableKeysToReset.has(v.name),
     );
 
-    if (variablesToSave.length === 0 && variablesToReset.length === 0) return;
+    if (variablesToSave.length === 0 && variablesToReset.length === 0) {
+      if (!isOptionalCredentialForm) return;
+      const isValid = await validateCredentials();
+      if (!isValid || !canUseCurrentProviderPolicy(providerName)) return;
+      hasUserMadeChangesRef.current = true;
+      setIsFetchingAfterSave(true);
+      try {
+        await invalidateProviderQueries();
+        const catalog = queryClient.getQueryData<
+          { provider: string; discovery_error?: string }[]
+        >(providerCatalogQueryKey);
+        const discoveryError =
+          catalog
+            ?.find((row) => row.provider === providerName)
+            ?.discovery_error?.trim() ?? "";
+        if (discoveryError) {
+          setValidationState("invalid");
+          setValidationError(discoveryError);
+          setValidationFailed(true);
+          return;
+        }
+        if (isCurrentConfigurationContext()) {
+          setVariableValues({});
+          setSuccessData({
+            title: t("modelProviders.configurationSaved", {
+              provider: providerName,
+            }),
+          });
+          void refreshAllModelInputs({ silent: true });
+        }
+      } finally {
+        if (isCurrentConfigurationContext()) {
+          setIsFetchingAfterSave(false);
+        }
+      }
+      return;
+    }
 
     // Reset-only saves do not introduce credentials to validate. When
     // another value is being saved, validate the effective post-clear config.
@@ -700,6 +794,20 @@ export const useProviderConfiguration = ({
       setIsFetchingAfterSave(true);
       await refreshProviderCaches();
 
+      const catalog = queryClient.getQueryData<
+        { provider: string; discovery_error?: string }[]
+      >(providerCatalogQueryKey);
+      const discoveryError =
+        catalog
+          ?.find((row) => row.provider === providerName)
+          ?.discovery_error?.trim() ?? "";
+      if (discoveryError) {
+        setValidationState("invalid");
+        setValidationError(discoveryError);
+        setValidationFailed(true);
+        return;
+      }
+
       if (isCurrentConfigurationContext()) {
         setVariableValues({});
         setSuccessData({
@@ -756,6 +864,9 @@ export const useProviderConfiguration = ({
     invalidateProviderQueries,
     refreshAllModelInputs,
     isCurrentConfigurationContext,
+    isOptionalCredentialForm,
+    queryClient,
+    providerCatalogQueryKey,
   ]);
 
   // Activate providers that don't need API keys (e.g., Ollama)

@@ -63,6 +63,16 @@
       "resolved_version": "0.1.1"
     },
     {
+      "distribution": "lfx-custom-providers",
+      "extras": [],
+      "providers": [
+        "lfx-custom-providers"
+      ],
+      "requested": ">=0.1.0,<1.0.0",
+      "requirement": "lfx-custom-providers==0.1.0",
+      "resolved_version": "0.1.0"
+    },
+    {
       "distribution": "lfx-datastax",
       "extras": [],
       "providers": [
@@ -141,6 +151,16 @@
       "requested": ">=0.1.1,<1.0.0",
       "requirement": "lfx-jira==0.1.1",
       "resolved_version": "0.1.1"
+    },
+    {
+      "distribution": "lfx-llamacpp",
+      "extras": [],
+      "providers": [
+        "lfx-llamacpp"
+      ],
+      "requested": ">=0.1.0,<1.0.0",
+      "requirement": "lfx-llamacpp==0.1.0",
+      "resolved_version": "0.1.0"
     },
     {
       "distribution": "lfx-microsoft",
@@ -270,13 +290,14 @@
     "https://pypi.org/simple"
   ],
   "profile": "enterprise-hardened",
-  "profile_digest": "sha256:d165b1502c760d53",
+  "profile_digest": "sha256:cac1d898ce46e078",
   "providers": [
     "lfx-amazon",
     "lfx-anthropic",
     "lfx-azure",
     "lfx-cohere",
     "lfx-confluence",
+    "lfx-custom-providers",
     "lfx-datastax",
     "lfx-discord",
     "lfx-docling",
@@ -285,6 +306,7 @@
     "lfx-google",
     "lfx-ibm",
     "lfx-jira",
+    "lfx-llamacpp",
     "lfx-microsoft",
     "lfx-ollama",
     "lfx-openai",
