@@ -61,17 +61,13 @@ async def _clear_registry() -> None:
         await session.commit()
 
 
-_NON_TERMINAL_JOB_STATUSES = frozenset(
-    {JobStatus.QUEUED, JobStatus.IN_PROGRESS, JobStatus.SUSPENDED}
-)
+_NON_TERMINAL_JOB_STATUSES = frozenset({JobStatus.QUEUED, JobStatus.IN_PROGRESS, JobStatus.SUSPENDED})
 
 
 async def _cancel_non_terminal_jobs() -> None:
     """Drop stray queue rows left by earlier ``real_services`` tests in the same suite."""
     async with session_scope() as session:
-        jobs = (
-            await session.exec(select(Job).where(col(Job.status).in_(_NON_TERMINAL_JOB_STATUSES)))
-        ).all()
+        jobs = (await session.exec(select(Job).where(col(Job.status).in_(_NON_TERMINAL_JOB_STATUSES)))).all()
         for job in jobs:
             job.status = JobStatus.CANCELLED
         if jobs:
