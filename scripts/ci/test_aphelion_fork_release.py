@@ -52,6 +52,8 @@ def test_cursor_branch_ci_workflow_exists():
     text = workflow.read_text(encoding="utf-8")
     assert "push:" in text
     assert "cursor/**" in text
+    assert "checks: write" in text
+    assert "pull-requests: write" in text
 
 
 def test_initial_release_aphelion_deps_exclude_parked_extensions():

@@ -11,8 +11,11 @@ on:
       - "cursor/**"
   workflow_dispatch:
 
+# Reusable ci.yml -> jest_test requests checks + pull-requests write for PR annotations.
 permissions:
   contents: read
+  checks: write
+  pull-requests: write
 
 jobs:
   ci:

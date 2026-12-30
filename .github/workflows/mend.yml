@@ -16,16 +16,29 @@ env:
 
 jobs:
   mend-scan:
-    # Aphelion fork: upstream Mend credentials are optional until WS_* secrets are configured.
-    if: ${{ secrets.WS_APIKEY != '' && secrets.WS_PROJECTNAME != '' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
+      - name: Mend credential gate
+        id: gate
+        env:
+          WS_APIKEY: ${{ secrets.WS_APIKEY }}
+          WS_PROJECTNAME: ${{ secrets.WS_PROJECTNAME }}
+        run: |
+          if [ -n "$WS_APIKEY" ] && [ -n "$WS_PROJECTNAME" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Mend::Skipped — WS_APIKEY and/or WS_PROJECTNAME are not configured on this repository."
+          fi
+
       - name: Checkout Repository
+        if: steps.gate.outputs.enabled == 'true'
         uses: actions/checkout@v7
 
       - name: Setup Node.js Environment
+        if: steps.gate.outputs.enabled == 'true'
         uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -33,26 +46,31 @@ jobs:
           cache-dependency-path: ./src/frontend/package-lock.json
 
       - name: Install Frontend Dependencies
+        if: steps.gate.outputs.enabled == 'true'
         working-directory: ./src/frontend
         run: npm ci
 
       - name: Set up Java (Semeru)
+        if: steps.gate.outputs.enabled == 'true'
         uses: actions/setup-java@v5
         with:
           distribution: "semeru"
           java-version: "21"
 
       - name: Set up Python
+        if: steps.gate.outputs.enabled == 'true'
         uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
       - name: Install uv
+        if: steps.gate.outputs.enabled == 'true'
         uses: astral-sh/setup-uv@v10.0.0
         with:
           version: latest-known
 
       - name: Export Python deps for Mend
+        if: steps.gate.outputs.enabled == 'true'
         run: |
           uv export --quiet --locked --all-packages --all-extras --all-groups --no-emit-workspace \
             --no-annotate --no-header --no-hashes --format requirements.txt -o requirements-workspace-mend.txt
@@ -67,12 +85,12 @@ jobs:
           python scripts/ci/prepare_mend_requirements.py --python-version ${{ env.PYTHON_VERSION }}
 
       - name: Download Mend Unified Agent
+        if: steps.gate.outputs.enabled == 'true'
         run: |
           curl --fail --show-error --retry 3 --location -o wss-unified-agent.jar https://unified-agent.s3.amazonaws.com/wss-unified-agent.jar
 
       - name: Run Mend Scan
-        #prevent forks from running mend scans
-        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        if: steps.gate.outputs.enabled == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         env:
           WS_APIKEY: ${{ secrets.WS_APIKEY }}
           WS_WSS_URL: ${{ secrets.WS_WSS_URL }}
