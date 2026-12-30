@@ -24,6 +24,8 @@ import pytest
 from fastapi import BackgroundTasks, HTTPException, Request
 from httpx import AsyncClient
 from langflow.services.database.models.flow.model import Flow
+from langflow.services.database.models.jobs.model import Job, JobType
+from lfx.schema.workflow import JobStatus
 from lfx.services.deps import session_scope
 
 
@@ -1883,6 +1885,7 @@ class TestAGUIBackgroundReattach:
 
         assert response.status_code == 404
 
+    @pytest.mark.security
     async def test_reattach_forbidden_for_other_user(
         self,
         client: AsyncClient,
@@ -1891,19 +1894,33 @@ class TestAGUIBackgroundReattach:
         chatbot_flow,
     ):
         """A background run's event stream is not readable by another user."""
-        start = await client.post(
-            "api/v2/workflows",
-            json=_agui_body(chatbot_flow, mode="background"),
-            headers={"x-api-key": created_api_key.api_key},
-        )
-        job_id = start.json()["job_id"]
+        job_id = uuid4()
+        owner_user_id = created_api_key.user_id
 
-        response = await client.get(
-            f"api/v2/workflows/{job_id}/events",
-            headers={"x-api-key": created_user_two_api_key.api_key},
-        )
+        async with session_scope() as session:
+            session.add(
+                Job(
+                    job_id=job_id,
+                    flow_id=chatbot_flow,
+                    status=JobStatus.QUEUED,
+                    type=JobType.WORKFLOW,
+                    user_id=owner_user_id,
+                )
+            )
+            await session.flush()
 
-        assert response.status_code == 404
+        try:
+            response = await client.get(
+                f"api/v2/workflows/{job_id}/events",
+                headers={"x-api-key": created_user_two_api_key.api_key},
+            )
+
+            assert response.status_code == 404
+        finally:
+            async with session_scope() as session:
+                db_job = await session.get(Job, job_id)
+                if db_job:
+                    await session.delete(db_job)
 
 
 class TestAGUIBackgroundJobStatus:
