@@ -106,6 +106,7 @@ async def _run_load_bounded(load: int, concurrency: int, probe: _PeakProbe, rele
         await executor.stop()
 
 
+@pytest.mark.usefixtures("_bypass_executor_write_admission")
 async def test_bounded_pool_delta_off_swamps_on_caps():
     """Bounded pool OFF: peak == load (swamped). ON: peak == N (capped). Measured delta."""
     n = 3
