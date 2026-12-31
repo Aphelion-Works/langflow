@@ -1,0 +1,16 @@
+[build-system]
+requires = ["hatchling==1.31.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "langflow-aphelion-extension-bridge"
+version = "0.1.0"
+description = "Aphelion fork bridge: extension settings screens until each package registers its own entry point"
+readme = "README.md"
+requires-python = ">=3.11,<3.15"
+
+[project.entry-points."langflow.extension_settings_screens"]
+aphelion = "langflow_aphelion_extension_bridge.screens:collect_screens"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/langflow_aphelion_extension_bridge"]

@@ -37,6 +37,7 @@ class _Probe:
                 self.completed += 1
 
 
+@pytest.mark.usefixtures("_bypass_executor_write_admission")
 async def test_executor_never_exceeds_max_concurrency_and_drains():
     """N+k submitted at cap N: peak == N, k wait, then the whole backlog drains."""
     n = 3

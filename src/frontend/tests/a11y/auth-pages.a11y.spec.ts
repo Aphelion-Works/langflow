@@ -1,6 +1,9 @@
 import { expect, test } from "../fixtures";
 import type { LangflowPage } from "../utils/types";
 
+/** CI cold starts (especially IBM scan shards) can leave auth routes slow to hydrate. */
+const AUTH_ACTION_VISIBLE_TIMEOUT = 20_000;
+
 async function disableAutoLogin(page: LangflowPage) {
   await page.route("**/api/v1/auto_login", (route) => {
     route.fulfill({
@@ -71,7 +74,9 @@ async function driveLoginEmpty(page: LangflowPage) {
   await disableAutoLogin(page);
   await page.goto("/login");
   await disableAnimations(page);
-  await expect(page.getByRole("button", { name: /sign in/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /sign in/i })).toBeVisible({
+    timeout: AUTH_ACTION_VISIBLE_TIMEOUT,
+  });
 }
 
 async function expectPageToReflow(page: LangflowPage) {
@@ -92,7 +97,9 @@ async function driveLoginValidation(page: LangflowPage) {
   await disableAutoLogin(page);
   await page.goto("/login");
   await disableAnimations(page);
-  await expect(page.getByRole("button", { name: /sign in/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /sign in/i })).toBeVisible({
+    timeout: AUTH_ACTION_VISIBLE_TIMEOUT,
+  });
   await page.getByRole("button", { name: /sign in/i }).click();
   await expect(page.getByRole("alert").first()).toBeVisible();
 }
@@ -102,11 +109,15 @@ async function driveLoginErrorToast(page: LangflowPage) {
   await mockLoginError(page);
   await page.goto("/login");
   await disableAnimations(page);
-  await expect(page.getByRole("button", { name: /sign in/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /sign in/i })).toBeVisible({
+    timeout: AUTH_ACTION_VISIBLE_TIMEOUT,
+  });
   await page.getByRole("textbox", { name: /^Username \*$/ }).fill("alice");
   await page.getByLabel(/^Password/).fill("wrong-password");
   await page.getByRole("button", { name: /sign in/i }).click();
-  await expect(page.getByText("Error signing in")).toBeVisible();
+  await expect(page.getByText("Error signing in")).toBeVisible({
+    timeout: AUTH_ACTION_VISIBLE_TIMEOUT,
+  });
   // The rejection surfaces twice by design: the toast announcement and the
   // inline error associated with the credential fields (WCAG 3.3.1).
   await expect(
@@ -141,7 +152,9 @@ async function driveSignupEmpty(page: LangflowPage) {
   await disableAutoLogin(page);
   await page.goto("/signup");
   await disableAnimations(page);
-  await expect(page.getByRole("button", { name: /sign up/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /sign up/i })).toBeVisible({
+    timeout: AUTH_ACTION_VISIBLE_TIMEOUT,
+  });
 }
 
 async function driveSignupMobile(page: LangflowPage) {
@@ -154,7 +167,9 @@ async function driveSignupMismatch(page: LangflowPage) {
   await disableAutoLogin(page);
   await page.goto("/signup");
   await disableAnimations(page);
-  await expect(page.getByRole("button", { name: /sign up/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /sign up/i })).toBeVisible({
+    timeout: AUTH_ACTION_VISIBLE_TIMEOUT,
+  });
   await page.getByLabel(/^Password/).fill("first-password");
   await page.getByLabel(/^Confirm your password/).fill("second-password");
   await page.getByLabel(/^Confirm your password/).blur();
@@ -168,12 +183,16 @@ async function driveSignupErrorToast(page: LangflowPage) {
   await mockSignupError(page);
   await page.goto("/signup");
   await disableAnimations(page);
-  await expect(page.getByRole("button", { name: /sign up/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /sign up/i })).toBeVisible({
+    timeout: AUTH_ACTION_VISIBLE_TIMEOUT,
+  });
   await page.getByRole("textbox", { name: /^Username \*$/ }).fill("alice");
   await page.getByLabel(/^Password/).fill("same-password");
   await page.getByLabel(/^Confirm your password/).fill("same-password");
   await page.getByRole("button", { name: /sign up/i }).click();
-  await expect(page.getByText("Error signing up")).toBeVisible();
+  await expect(page.getByText("Error signing up")).toBeVisible({
+    timeout: AUTH_ACTION_VISIBLE_TIMEOUT,
+  });
   // Toast + inline error associated with the username field (WCAG 3.3.1).
   await expect(
     page.getByText(
@@ -187,7 +206,9 @@ async function driveAdminLoginEmpty(page: LangflowPage) {
   await disableAutoLogin(page);
   await page.goto("/login/admin");
   await disableAnimations(page);
-  await expect(page.getByRole("button", { name: /login/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /login/i })).toBeVisible({
+    timeout: AUTH_ACTION_VISIBLE_TIMEOUT,
+  });
 }
 
 async function driveAdminLoginErrorToast(page: LangflowPage) {
@@ -195,11 +216,15 @@ async function driveAdminLoginErrorToast(page: LangflowPage) {
   await mockLoginError(page);
   await page.goto("/login/admin");
   await disableAnimations(page);
-  await expect(page.getByRole("button", { name: /login/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /login/i })).toBeVisible({
+    timeout: AUTH_ACTION_VISIBLE_TIMEOUT,
+  });
   await page.getByPlaceholder(/^Username$/).fill("alice");
   await page.getByPlaceholder(/^Password$/).fill("wrong-password");
   await page.getByRole("button", { name: /login/i }).click();
-  await expect(page.getByText("Error signing in")).toBeVisible();
+  await expect(page.getByText("Error signing in")).toBeVisible({
+    timeout: AUTH_ACTION_VISIBLE_TIMEOUT,
+  });
   await expect(page.getByText("Incorrect username or password.")).toBeVisible();
 }
 

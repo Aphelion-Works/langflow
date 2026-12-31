@@ -208,7 +208,8 @@ jobs:
           prune-cache: false
       # The compatibility tests read historical flows and component indexes from these tags.
       - name: Fetch source release tags
-        run: git fetch --depth=1 --force origin tag v1.12.6 tag v1.13.0
+        # Forks may not mirror upstream release tags; historical compat reads tag snapshots.
+        run: git fetch --depth=1 --force https://github.com/langflow-ai/langflow.git tag v1.12.6 tag v1.13.0
       - name: Run lfx tests
         # Preserve the original snapshots; the next step binds the two known limits to exact digests.
         run: make lfx_tests args="--deselect=tests/unit/upgrade/test_component_compat.py::test_source_release_statuses"
@@ -309,15 +310,26 @@ jobs:
       - name: Install wheel and Test CLI
         if: steps.check-version.outputs.skipped == 'false'
         run: |
-          uv venv new-venv
-          source new-venv/bin/activate
-          uv pip install dist/*.whl
+          langflow_version=$(python -c "import pathlib, tomllib; print(tomllib.loads(pathlib.Path('pyproject.toml').read_text())['project']['version'])")
+          wheel_spec="langflow==${langflow_version}"
+          # Fork workspace addons (Aphelion extensions) are not on PyPI; mirror a dev install.
+          if grep -q 'aphelion-extensions:deps-start' pyproject.toml; then
+            # Workspace members are editable; sync may build them. The langflow wheel under test is still --no-build from ./dist.
+            uv sync --frozen # NOSONAR githubactions:S8541
+            echo "langflow_cli_venv=.venv" >> "$GITHUB_ENV"
+            uv pip install --no-build --force-reinstall --no-deps --no-index --find-links ./dist "${wheel_spec}"
+          else
+            uv venv new-venv
+            echo "langflow_cli_venv=new-venv" >> "$GITHUB_ENV"
+            source new-venv/bin/activate
+            uv pip install --no-build --no-deps --no-index --find-links ./dist "${wheel_spec}"
+          fi
       - name: Test CLI
         if: steps.check-version.outputs.skipped == 'false'
         env:
           LANGFLOW_SUPERUSER_PASSWORD: ci-startup-only-password  # pragma: allowlist secret
         run: |
-          source new-venv/bin/activate
+          source "${langflow_cli_venv}/bin/activate"
           python -m langflow run --host localhost --port 7860 --backend-only &
           SERVER_PID=$!
           # Wait for the server to start

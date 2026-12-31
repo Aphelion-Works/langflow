@@ -54,7 +54,12 @@ def is_bounded(specifier: str) -> bool:
 
 def discover_bundle_catalog(repo_root: Path = REPO_ROOT) -> dict[str, dict[str, Any]]:
     catalog: dict[str, dict[str, Any]] = {}
-    for pyproject_path in sorted((repo_root / "src" / "bundles").glob("*/pyproject.toml")):
+    bundle_roots = [
+        repo_root / "src" / "bundles",
+        repo_root / "src" / "aphelion" / "extensions",
+    ]
+    pyproject_paths = sorted(path for root in bundle_roots for path in root.glob("*/pyproject.toml") if root.is_dir())
+    for pyproject_path in pyproject_paths:
         project = read_project(pyproject_path)
         distribution = canonicalize_name(project["name"])
         entry_points = project.get("entry-points", {})

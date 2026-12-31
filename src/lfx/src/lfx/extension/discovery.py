@@ -42,6 +42,7 @@ from importlib import metadata as importlib_metadata
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
+from lfx.extension._manifest_pick import select_winning_extension_manifest
 from lfx.extension._paths import SKIP_DIR_NAMES, is_within
 from lfx.extension.errors import ExtensionError
 from lfx.extension.manifest import (
@@ -455,7 +456,7 @@ def discover_installed_extensions(
         distributions if distributions is not None else importlib_metadata.distributions()
     )
 
-    seen_canonical: set[str] = set()
+    manifests_by_canonical: dict[str, list[tuple[Path, importlib_metadata.Distribution]]] = {}
     extensions: list[DiscoveredExtension] = []
     errors: list[ExtensionError] = []
 
@@ -465,13 +466,21 @@ def discover_installed_extensions(
             continue
 
         canonical = _distribution_canonical_name(dist) or manifest_path.parent.name
-        if canonical in seen_canonical:
-            # Duplicate canonical name (broken venv / shadowed install).
-            # Discovery keeps the first; registry can surface duplicate-
-            # distribution warnings if the loader cares.
-            logger.debug("Skipping duplicate distribution %r at %s", canonical, manifest_path)
+        manifests_by_canonical.setdefault(canonical, []).append((manifest_path, dist))
+
+    for canonical, entries in manifests_by_canonical.items():
+        manifest_paths = [path for path, _dist in entries]
+        manifest_path = select_winning_extension_manifest(manifest_paths)
+        if manifest_path is None:
             continue
-        seen_canonical.add(canonical)
+        if len(entries) > 1:
+            logger.debug(
+                "Duplicate distribution %r; using manifest at %s (candidates: %s)",
+                canonical,
+                manifest_path,
+                ", ".join(str(path) for path, _dist in entries),
+            )
+        dist = next(dist for path, dist in entries if path == manifest_path)
 
         record, error = _build_installed_record(dist, manifest_path)
         if error is not None:

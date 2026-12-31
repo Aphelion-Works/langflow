@@ -26,10 +26,13 @@ resolution-markers = [
 [manifest]
 members = [
     "langflow",
+    "langflow-aphelion-extension-bridge",
     "langflow-base",
     "langflow-sdk",
     "langflow-stepflow",
     "lfx",
+    "lfx-agent-backups",
+    "lfx-agent-skills",
     "lfx-amazon",
     "lfx-anthropic",
     "lfx-arxiv",
@@ -38,6 +41,7 @@ members = [
     "lfx-cohere",
     "lfx-confluence",
     "lfx-confluent",
+    "lfx-custom-providers",
     "lfx-datastax",
     "lfx-discord",
     "lfx-docling",
@@ -50,6 +54,7 @@ members = [
     "lfx-google",
     "lfx-ibm",
     "lfx-jira",
+    "lfx-llamacpp",
     "lfx-microsoft",
     "lfx-nextplaid",
     "lfx-ollama",
@@ -7082,12 +7087,14 @@ name = "langflow"
 version = "1.14.1"
 source = { editable = "." }
 dependencies = [
+    { name = "langflow-aphelion-extension-bridge" },
     { name = "langflow-base" },
     { name = "lfx-amazon" },
     { name = "lfx-anthropic" },
     { name = "lfx-azure" },
     { name = "lfx-cohere" },
     { name = "lfx-confluence" },
+    { name = "lfx-custom-providers" },
     { name = "lfx-datastax" },
     { name = "lfx-discord" },
     { name = "lfx-docling" },
@@ -7096,6 +7103,7 @@ dependencies = [
     { name = "lfx-google" },
     { name = "lfx-ibm" },
     { name = "lfx-jira" },
+    { name = "lfx-llamacpp" },
     { name = "lfx-microsoft" },
     { name = "lfx-ollama" },
     { name = "lfx-openai" },
@@ -7218,6 +7226,7 @@ requires-dist = [
     { name = "clickhouse-connect", marker = "extra == 'clickhouse-connect'", specifier = "==0.7.19" },
     { name = "couchbase", marker = "extra == 'couchbase'", specifier = ">=4.2.1" },
     { name = "ctransformers", marker = "extra == 'local'", specifier = ">=0.2.10" },
+    { name = "langflow-aphelion-extension-bridge", editable = "src/aphelion/extension-bridge" },
     { name = "langflow-base", editable = "src/backend/base" },
     { name = "langflow-base", extras = ["audio"], marker = "extra == 'audio'", editable = "src/backend/base" },
     { name = "langflow-base", extras = ["opensearch"], marker = "extra == 'opensearch'", editable = "src/backend/base" },
@@ -7232,6 +7241,7 @@ requires-dist = [
     { name = "lfx-cohere", editable = "src/bundles/cohere" },
     { name = "lfx-confluence", editable = "src/bundles/confluence" },
     { name = "lfx-confluent", marker = "extra == 'bundles'", editable = "src/bundles/confluent" },
+    { name = "lfx-custom-providers", editable = "src/aphelion/extensions/lfx-custom-providers" },
     { name = "lfx-datastax", editable = "src/bundles/datastax" },
     { name = "lfx-discord", editable = "src/bundles/discord" },
     { name = "lfx-docling", editable = "src/bundles/docling" },
@@ -7247,6 +7257,7 @@ requires-dist = [
     { name = "lfx-google", editable = "src/bundles/google" },
     { name = "lfx-ibm", editable = "src/bundles/ibm" },
     { name = "lfx-jira", editable = "src/bundles/jira" },
+    { name = "lfx-llamacpp", editable = "src/aphelion/extensions/lfx-llamacpp" },
     { name = "lfx-microsoft", editable = "src/bundles/microsoft" },
     { name = "lfx-nextplaid", marker = "extra == 'bundles'", editable = "src/bundles/nextplaid" },
     { name = "lfx-ollama", editable = "src/bundles/ollama" },
@@ -7313,6 +7324,11 @@ dev = [
     { name = "types-aiofiles", specifier = ">=24.1.0.20240626" },
     { name = "vulture", specifier = ">=2.11" },
 ]
+
+[[package]]
+name = "langflow-aphelion-extension-bridge"
+version = "0.1.0"
+source = { editable = "src/aphelion/extension-bridge" }
 
 [[package]]
 name = "langflow-base"
@@ -8581,6 +8597,43 @@ integration = [
 ]
 
 [[package]]
+name = "lfx-agent-backups"
+version = "0.1.0"
+source = { editable = "src/aphelion/extensions/lfx-agent-backups" }
+dependencies = [
+    { name = "fastapi" },
+    { name = "langflow-sdk" },
+    { name = "lfx" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "fastapi", specifier = ">=0.115.0,<1" },
+    { name = "langflow-sdk", editable = "src/sdk" },
+    { name = "lfx", editable = "src/lfx" },
+]
+
+[[package]]
+name = "lfx-agent-skills"
+version = "0.1.0"
+source = { editable = "src/aphelion/extensions/lfx-agent-skills" }
+dependencies = [
+    { name = "lfx" },
+]
+
+[package.optional-dependencies]
+dev = [
+    { name = "pytest" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "lfx", editable = "src/lfx" },
+    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
+]
+provides-extras = ["dev"]
+
+[[package]]
 name = "lfx-amazon"
 version = "0.3.1"
 source = { editable = "src/bundles/amazon" }
@@ -9346,6 +9399,17 @@ requires-dist = [
 ]
 
 [[package]]
+name = "lfx-custom-providers"
+version = "0.1.0"
+source = { editable = "src/aphelion/extensions/lfx-custom-providers" }
+dependencies = [
+    { name = "lfx" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "lfx", editable = "src/lfx" }]
+
+[[package]]
 name = "lfx-datastax"
 version = "0.3.3"
 source = { editable = "src/bundles/datastax" }
@@ -9644,6 +9708,17 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.27,<1" },
     { name = "lfx", editable = "src/lfx" },
 ]
+
+[[package]]
+name = "lfx-llamacpp"
+version = "0.1.0"
+source = { editable = "src/aphelion/extensions/lfx-llamacpp" }
+dependencies = [
+    { name = "lfx" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "lfx", editable = "src/lfx" }]
 
 [[package]]
 name = "lfx-microsoft"

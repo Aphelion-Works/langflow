@@ -177,6 +177,8 @@ READS = frozenset(
         "/api/v1/evaluations/check",
         "/api/v1/evaluations/{evaluation_id}",
         "/api/v1/extensions/events",
+        "/api/v1/extensions/custom-providers",
+        "/api/v1/extensions/settings-screens",
         "/api/v1/files/download/{flow_id}/{file_name}",
         "/api/v1/files/images/{flow_id}/{file_name}",
         "/api/v1/files/list/{flow_id}",

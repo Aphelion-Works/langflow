@@ -16,6 +16,13 @@ jest.mock("@/components/common/genericIconComponent", () => ({
   default: ({ name }: { name: string }) => <span>{name}</span>,
 }));
 
+jest.mock(
+  "@/controllers/API/queries/extensions/use-get-extension-settings-screens",
+  () => ({
+    useGetExtensionSettingsScreens: () => ({ data: [] }),
+  }),
+);
+
 jest.mock("@/customization/components/custom-store-sidebar", () => ({
   CustomStoreSidebar: (): SettingsSidebarItem[] => [
     {

@@ -47,7 +47,12 @@ const SideBarButtonsComponent = ({ items }: SideBarButtonsComponentProps) => {
                     // Longer translations wrap onto a second line instead of
                     // being cut off.
                     className="h-auto min-h-9 py-2"
-                    isActive={item.href ? pathname.endsWith(item.href) : false}
+                    isActive={
+                      item.href
+                        ? pathname === item.href ||
+                          pathname.startsWith(`${item.href}/`)
+                        : false
+                    }
                     tooltip={item.title}
                   >
                     <CustomLink

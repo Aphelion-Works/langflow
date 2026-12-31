@@ -156,7 +156,7 @@ jobs:
       - name: Set up Python preview builds
         uses: ./.github/actions/setup-python-preview
       - name: Fetch source release tags
-        run: git fetch --depth=1 --force origin tag v1.12.6 tag v1.13.0
+        run: git fetch --depth=1 --force https://github.com/langflow-ai/langflow.git tag v1.12.6 tag v1.13.0
       - name: Run lfx tests
         run: make lfx_tests args="--no-cov --deselect=tests/unit/upgrade/test_component_compat.py::test_source_release_statuses"
         env:

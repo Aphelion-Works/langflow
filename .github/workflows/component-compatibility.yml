@@ -50,6 +50,8 @@ jobs:
           ref: ${{ inputs.ref || github.ref }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Fetch source release tags
+        run: git fetch --depth=1 --force https://github.com/langflow-ai/langflow.git tag v1.12.6 tag v1.13.0
       - uses: astral-sh/setup-uv@v10.0.0
         with:
           python-version: '3.13'

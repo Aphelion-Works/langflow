@@ -109,6 +109,14 @@
           ]
         },
         {
+          "distribution": "lfx-custom-providers",
+          "extras": [],
+          "version": ">=0.1.0,<1.0.0",
+          "providers": [
+            "lfx-custom-providers"
+          ]
+        },
+        {
           "distribution": "lfx-oracle",
           "extras": [],
           "version": ">=0.4.1,<1.0.0",
@@ -186,6 +194,14 @@
           "version": ">=0.1.1,<1.0.0",
           "providers": [
             "lfx-jira"
+          ]
+        },
+        {
+          "distribution": "lfx-llamacpp",
+          "extras": [],
+          "version": ">=0.1.0,<1.0.0",
+          "providers": [
+            "lfx-llamacpp"
           ]
         },
         {

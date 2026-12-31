@@ -55,6 +55,12 @@ dependencies = [
     "lfx-github>=0.1.2,<1.0.0",
     "lfx-whatsapp>=0.1.2,<1.0.0",
     # langflow-extensions:bundle-deps-end
+    # aphelion-extensions:deps-start
+    # Bump Aphelion extension packages here and in [tool.uv.sources] (aphelion-extensions:sources).
+    "langflow-aphelion-extension-bridge==0.1.0",
+    "lfx-llamacpp>=0.1.0,<1.0.0",
+    "lfx-custom-providers>=0.1.0,<1.0.0",
+    # aphelion-extensions:deps-end
 ]
 
 
@@ -152,6 +158,11 @@ lfx-telegram = { workspace = true }
 lfx-github = { workspace = true }
 lfx-whatsapp = { workspace = true }
 # langflow-extensions:bundle-sources-end
+# aphelion-extensions:sources-start
+langflow-aphelion-extension-bridge = { workspace = true }
+lfx-llamacpp = { workspace = true }
+lfx-custom-providers = { workspace = true }
+# aphelion-extensions:sources-end
 torch = { index = "pytorch-cpu" }
 torchvision = { index = "pytorch-cpu" }
 
@@ -201,6 +212,11 @@ members = [
     "src/bundles/github",
     "src/bundles/whatsapp",
     # langflow-extensions:bundle-members-end
+    "src/aphelion/extension-bridge",
+    "src/aphelion/extensions/lfx-llamacpp",
+    "src/aphelion/extensions/lfx-custom-providers",
+    "src/aphelion/extensions/lfx-agent-backups",
+    "src/aphelion/extensions/lfx-agent-skills",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -468,6 +484,7 @@ exclude = [
     "src/backend/base/langflow/alembic/*",
     "src/frontend/tests/assets/*",
     "src/lfx/src/lfx/_assets/component_index.json",
+    "src/aphelion/extensions/*",
     "docs/**/API-Reference/python-examples/**",
 ]
 line-length = 120
@@ -698,6 +715,17 @@ external = ["RUF027"]
     "S104",    # Binding to all interfaces (test servers)
     "S108",    # Insecure temp file usage (safe in tests)
     "INP001",  # Bundle test dirs are not import packages
+]
+"src/aphelion/extensions/*/tests/*" = [
+    "D1",
+    "PLR2004",
+    "S101",
+    "SLF001",
+    "BLE001",  # Vendored extension tests (upstream layout)
+    "S104",
+    "S108",
+    "INP001",
+    "S603",    # subprocess in extension packaging tests
 ]
 "src/backend/tests/locust/*" = [
     "D1",      # Missing docstrings (CLI tools don't need full docstrings)

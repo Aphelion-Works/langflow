@@ -31,6 +31,7 @@ interface MockGlobalVariable {
   name: string;
   type: "Credential" | "Generic";
   value?: string;
+  has_value?: boolean;
   default_fields: string[];
   category?: string;
 }
@@ -124,6 +125,8 @@ const defaultGlobalVariables: MockGlobalVariable[] = [
     id: "a11y-var-openai",
     name: "OPENAI_API_KEY",
     type: "Credential",
+    // Credential API responses omit values; `has_value` marks a stored secret.
+    has_value: true,
     default_fields: [],
     category: "Global",
   },

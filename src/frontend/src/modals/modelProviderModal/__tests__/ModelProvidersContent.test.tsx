@@ -204,8 +204,8 @@ it("shows discovery failure alongside editable credentials and clears it after r
   const { rerender } = render(content("decision"));
   await user.click(screen.getByTestId("provider-item-TypeSafe"));
 
-  expect(screen.getByRole("alert")).toHaveTextContent(
-    "Decision models could not be loaded",
+  expect(screen.getByTestId("provider-discovery-error")).toHaveTextContent(
+    "Discovery unavailable",
   );
   await user.type(screen.getByLabelText(/Project ID/), "unsaved-project");
 

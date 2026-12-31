@@ -118,6 +118,42 @@ describe("ProviderConfigurationForm disclosure", () => {
     expect(defaultProps.onSave).not.toHaveBeenCalled();
   });
 
+  it("should leave an optional secret field empty when no key is stored", () => {
+    const optionalSecret: ProviderVariable = {
+      ...apiKeyVariable,
+      variable_key: "ACME_CLOUD_API_KEY",
+      required: false,
+    };
+    renderForm({
+      providerVariables: [optionalSecret],
+      selectedProvider: { provider: "Acme Cloud", is_enabled: false },
+      isVariableConfigured: () => false,
+    });
+
+    expect(
+      screen.getByTestId("provider-variable-input-ACME_CLOUD_API_KEY"),
+    ).toHaveValue("");
+  });
+
+  it("should mask a stored optional secret until the user edits it", () => {
+    const optionalSecret: ProviderVariable = {
+      ...apiKeyVariable,
+      variable_key: "ACME_CLOUD_API_KEY",
+      required: false,
+    };
+    renderForm({
+      providerVariables: [optionalSecret],
+      selectedProvider: { provider: "Acme Cloud", is_enabled: false },
+      isVariableConfigured: (key) => key === "ACME_CLOUD_API_KEY",
+    });
+
+    const input = screen.getByTestId(
+      "provider-variable-input-ACME_CLOUD_API_KEY",
+    );
+    expect(input.value).toMatch(/•/);
+    expect(input.value.length).toBeGreaterThan(4);
+  });
+
   it("should retain a replacement credential when configuration is reopened", async () => {
     const user = userEvent.setup();
     render(<ConfigurationHarness isConfigured />);

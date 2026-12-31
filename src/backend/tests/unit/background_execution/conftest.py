@@ -15,6 +15,7 @@ from __future__ import annotations
 import contextlib
 import os
 import tempfile
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -43,6 +44,18 @@ def _async_pg_url(raw: str) -> str:
     if raw.startswith("postgres://"):
         return raw.replace("postgres://", "postgresql+psycopg://", 1)
     return raw
+
+
+@pytest.fixture
+def _bypass_executor_write_admission(monkeypatch):
+    """Let InProcessExecutor workers start without maintenance write-admission retries."""
+    import langflow.services.background_execution.executor as executor_mod
+
+    @asynccontextmanager
+    async def _allow_writes(*_args, **_kwargs):
+        yield None
+
+    monkeypatch.setattr(executor_mod, "write_admission", _allow_writes)
 
 
 @pytest.fixture(params=["sqlite", "postgres"])

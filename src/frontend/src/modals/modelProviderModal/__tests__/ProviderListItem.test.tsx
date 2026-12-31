@@ -68,6 +68,22 @@ describe("ProviderListItem", () => {
       expect(screen.getByText("OpenAI")).toBeInTheDocument();
     });
 
+    it("should surface discovery_error on the provider row", () => {
+      render(
+        <ProviderListItem
+          {...defaultProps}
+          provider={{
+            ...mockEnabledProvider,
+            discovery_error: "Endpoint refused connection",
+          }}
+        />,
+      );
+
+      expect(
+        screen.getByTestId("provider-discovery-error-OpenAI"),
+      ).toHaveTextContent("Endpoint refused connection");
+    });
+
     it("should display model count badge for enabled provider", () => {
       render(<ProviderListItem {...defaultProps} />);
 

@@ -17,11 +17,23 @@ observable: if the only worker dies, the next submitted job hangs QUEUED and the
 from __future__ import annotations
 
 import asyncio
+from contextlib import asynccontextmanager
 
 import pytest
 from langflow.services.background_execution.executor import InProcessExecutor
 
 pytestmark = pytest.mark.real_services
+
+
+def _bypass_executor_write_admission(monkeypatch) -> None:
+    """Jobs must start promptly; maintenance admission can sleep 1s per retry under CI load."""
+    import langflow.services.background_execution.executor as executor_mod
+
+    @asynccontextmanager
+    async def _allow_writes(*_args, **_kwargs):
+        yield None
+
+    monkeypatch.setattr(executor_mod, "write_admission", _allow_writes)
 
 
 async def test_pool_survives_repeated_job_cancellation(monkeypatch):
@@ -64,6 +76,7 @@ async def test_pool_survives_repeated_job_cancellation(monkeypatch):
         return _Py310TaskProxy(task) if task is not None else None
 
     monkeypatch.setattr(executor_mod.asyncio, "current_task", _fake_current_task)
+    _bypass_executor_write_admission(monkeypatch)
 
     executor = InProcessExecutor(max_concurrency=1)
     await executor.start()
@@ -93,7 +106,7 @@ async def test_pool_survives_repeated_job_cancellation(monkeypatch):
         await executor.stop()
 
 
-async def test_stop_awaits_in_flight_tasks():
+async def test_stop_awaits_in_flight_tasks(monkeypatch):
     """``stop()`` leaves every in-flight task ``done()`` when it returns.
 
     A real job cancelled mid-flight reconciles its terminal status inside a
@@ -104,6 +117,8 @@ async def test_stop_awaits_in_flight_tasks():
     multi-turn shielded finalizer) is done the instant ``stop()`` returns — the
     awaited-teardown contract the gather guarantees.
     """
+    _bypass_executor_write_admission(monkeypatch)
+
     running = asyncio.Event()
     finalized = asyncio.Event()
 
@@ -136,8 +151,10 @@ async def test_stop_awaits_in_flight_tasks():
     assert finalized.is_set(), "shielded finalizer did not complete before stop() returned"
 
 
-async def test_pool_survives_job_exception():
+async def test_pool_survives_job_exception(monkeypatch):
     """A job raising a non-CancelledError must not kill the worker."""
+    _bypass_executor_write_admission(monkeypatch)
+
     executor = InProcessExecutor(max_concurrency=1)
     await executor.start()
     try:
